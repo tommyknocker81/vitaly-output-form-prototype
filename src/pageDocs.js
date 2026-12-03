@@ -66,9 +66,9 @@ export const PAGE_DOCS = {
       "Do the option labels need translations in this UI?",
     ],
   },
-  "forms/pre-population": {
+  "other-settings/pre-population": {
     title: "Report form pre-population",
-    path: "Care unit manager › Forms › Report form pre-population",
+    path: "Care unit manager › Other settings › Report form pre-population",
     overview: [
       "Care unit admins choose which request form fields pre-fill the report form. Source: requirement 2 – Request > Report field mapping configuration (VS-16812, VS-16814).",
       "**When it fires:** once per referral, the first time the scribe opens the Decision draft after the referral enters In review, while the report has not been saved. Values keep updating until the MDT decision is saved.",
@@ -94,10 +94,10 @@ export const PAGE_DOCS = {
         stories: [
           {
             title: "1.1 Navigate to pre-population",
-            story: "As a care unit admin, I want to find report pre-population under Forms, so that all form settings sit together.",
+            story: "As a care unit admin, I want to find report pre-population under Other settings, next to the other request and report field settings.",
             ac: [
-              "**Given** I open Forms, **then** I see the sub-tabs Output documents and Report form pre-population.",
-              "**Given** pre-population needs review, **then** its sub-tab and the Forms tab show an amber dot.",
+              "**Given** I open Other settings, **then** I see the sub-tabs Agenda columns, Past MDTs fields and Report form pre-population (last).",
+              "**Given** pre-population needs review, **then** its sub-tab and the Other settings tab show an amber dot.",
             ],
           },
           {

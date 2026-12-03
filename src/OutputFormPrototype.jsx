@@ -7,7 +7,6 @@ import BasicInformation from "./BasicInformation.jsx";
 import MeetingSettings from "./MeetingSettings.jsx";
 import OtherSettings from "./OtherSettings.jsx";
 import HelpDrawer from "./HelpDrawer.jsx";
-import Prepopulation from "./Prepopulation.jsx";
 import GripIcon from "./GripIcon.jsx";
 import { SECTION_SOURCE, SOURCE_FORMS, FORM_DIFFS, versionOf, bumpVersion, impactOf, applyDiff, publishSections, agendaImpact, fieldByKey, prepopImpact, pastMdtImpact } from "./formVersions.js";
 
@@ -1197,28 +1196,11 @@ function OutputFormEditor({ form, forms, onSelectForm, channel, setChannel, setS
   );
 }
 
-const FORMS_TABS = ["Output documents", "Report form pre-population"];
-// Display order: pre-population first. Indices above stay as they are (routes and review logic use them).
-const FORMS_TAB_ORDER = [1, 0];
-
-function FormsPage({ tab, setTab, needsReview, children }) {
+// Forms holds the output documents only (report form pre-population moved to Other settings).
+function FormsPage({ children }) {
   return (
     <main className="px-8 pt-6 pb-10">
-      <h2 className="text-[22px] font-semibold leading-[1.2]">Forms</h2>
-      <div className="mt-6 mb-6 flex gap-6" style={{ borderBottom: `1px solid ${T.border}` }}>
-        {FORMS_TAB_ORDER.map((i) => [FORMS_TABS[i], i]).map(([t, i]) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(i)}
-            className="pb-2 text-[15px] -mb-px flex items-center gap-1.5"
-            style={{ fontWeight: tab === i ? 600 : 400, borderBottom: tab === i ? `2px solid ${T.primary}` : "2px solid transparent" }}
-          >
-            {t}
-            {needsReview[i] && <span className="w-2 h-2 rounded-full" style={{ background: "#FFB853" }} aria-label="Needs review" />}
-          </button>
-        ))}
-      </div>
+      <h2 className="text-[22px] font-semibold leading-[1.2] mb-6">Forms</h2>
       {children}
     </main>
   );
@@ -1228,15 +1210,17 @@ function FormsPage({ tab, setTab, needsReview, children }) {
 
 /* ---------------------------------------------------------- deep links */
 
-// Every tab has its own link, e.g. #/other-settings/past-mdts-fields, #/forms/gp-letter/emr or #/forms/pre-population.
+// Every tab has its own link, e.g. #/other-settings/past-mdts-fields, #/other-settings/pre-population or #/forms/gp-letter/emr.
 const UNIT_SLUGS = ["basic-information", "forms", "meeting", "other-settings"];
 const MEETING_SLUGS = ["meeting-dates", "video-conferencing"];
-const OTHER_SLUGS = ["agenda-columns", "past-mdts-fields"];
+const OTHER_SLUGS = ["agenda-columns", "past-mdts-fields", "pre-population"];
 
 function routeFromHash(hash = window.location.hash) {
   let [unit, sub] = hash.replace(/^#\/?/, "").split("/");
   // Agenda columns used to live under Meeting; old links keep working.
   if (unit === "meeting" && sub === "agenda-columns") unit = "other-settings";
+  // Pre-population used to live under Forms; old links keep working.
+  if ((unit === "forms" || unit === "output-forms") && sub === "pre-population") unit = "other-settings";
   // "output-forms" was the earlier name of the Forms tab; old links keep working.
   const unitTab = UNIT_SLUGS.indexOf(unit === "output-forms" ? "forms" : unit);
   if (unitTab < 0) return null;
@@ -1245,15 +1229,14 @@ function routeFromHash(hash = window.location.hash) {
     unitTab,
     meetingTab: unitTab === 2 ? Math.max(0, MEETING_SLUGS.indexOf(sub)) : undefined,
     otherTab: unitTab === 3 ? Math.max(0, OTHER_SLUGS.indexOf(sub)) : undefined,
-    formsTab: unitTab === 1 ? (sub === "pre-population" || !sub ? 1 : 0) : undefined,
     formId: unitTab === 1 && INITIAL_OUTPUT_FORMS.some((f) => f.id === sub) ? sub : undefined,
-    channel: unitTab === 1 && sub !== "pre-population" ? (channel === "emr" ? "emr" : "pdf") : undefined,
+    channel: unitTab === 1 ? (channel === "emr" ? "emr" : "pdf") : undefined,
   };
 }
 
-function hashFor(unitTab, meetingTab, formId, formsTab, channel, otherTab) {
+function hashFor(unitTab, meetingTab, formId, channel, otherTab) {
   if (unitTab === 3) return `#/other-settings/${OTHER_SLUGS[otherTab]}`;
-  if (unitTab === 1) return formsTab === 1 ? "#/forms/pre-population" : `#/forms/${formId}${channel === "emr" ? "/emr" : ""}`;
+  if (unitTab === 1) return `#/forms/${formId}${channel === "emr" ? "/emr" : ""}`;
   if (unitTab === 2) return `#/meeting/${MEETING_SLUGS[meetingTab]}`;
   return `#/${UNIT_SLUGS[unitTab]}`;
 }
@@ -1414,19 +1397,18 @@ function OutputFormPrototype({ flow }) {
   );
   const [meetingTab, setMeetingTab] = useState(initialRoute?.meetingTab ?? 0);
   const [otherTab, setOtherTab] = useState(initialRoute?.otherTab ?? 0);
-  const [formsTab, setFormsTab] = useState(initialRoute?.formsTab ?? 1);
   const [channel, setChannel] = useState(initialRoute?.channel ?? "pdf");
   // Report pre-population maps request fields to report fields, so both forms' reviews can touch it.
   const [prepop, setPrepop] = useState(initial.prepop);
 
   // Keep the address bar in step with the open tab (a history entry per change, so Back works)…
   useEffect(() => {
-    const h = hashFor(unitTab, meetingTab, activeId, formsTab, channel, otherTab);
+    const h = hashFor(unitTab, meetingTab, activeId, channel, otherTab);
     if (window.location.hash !== h) {
       if (window.location.hash) window.history.pushState(null, "", h);
       else window.history.replaceState(null, "", h);
     }
-  }, [unitTab, meetingTab, activeId, formsTab, channel, otherTab]);
+  }, [unitTab, meetingTab, activeId, channel, otherTab]);
 
   // …and follow the address bar when it changes (Back/Forward, a pasted link).
   useEffect(() => {
@@ -1436,7 +1418,6 @@ function OutputFormPrototype({ flow }) {
       setUnitTab(r.unitTab);
       if (r.meetingTab !== undefined) setMeetingTab(r.meetingTab);
       if (r.otherTab !== undefined) setOtherTab(r.otherTab);
-      if (r.formsTab !== undefined) setFormsTab(r.formsTab);
       if (r.formId) setActiveId(r.formId);
       if (r.channel) setChannel(r.channel);
     };
@@ -1539,13 +1520,12 @@ function OutputFormPrototype({ flow }) {
     if (first) {
       setActiveId(first.id);
       setUnitTab(1);
-      setFormsTab(0);
     } else if (agenda.review?.source === source) {
       setOtherTab(0);
       setUnitTab(3);
     } else if (prepop.reviews.some((r) => r.source === source)) {
-      setFormsTab(1);
-      setUnitTab(1);
+      setOtherTab(2);
+      setUnitTab(3);
     } else if (pastMdt.review?.source === source) {
       setOtherTab(1);
       setUnitTab(3);
@@ -1598,7 +1578,7 @@ function OutputFormPrototype({ flow }) {
         <UnitHeader
           activeTab={unitTab}
           onChange={setUnitTab}
-          flags={[false, outputForms.some((f) => f.reviews.length) || prepop.reviews.length > 0, false, !!agenda.review || agenda.columns.some((k) => fieldByKey(k)?.retired) || !!pastMdt.review]}
+          flags={[false, outputForms.some((f) => f.reviews.length), false, !!agenda.review || agenda.columns.some((k) => fieldByKey(k)?.retired) || !!pastMdt.review || prepop.reviews.length > 0]}
         />
 
         {/* Both pages stay mounted so their state survives tab switches. */}
@@ -1615,25 +1595,17 @@ function OutputFormPrototype({ flow }) {
           />
         </div>
         <div className={unitTab === 1 ? "" : "hidden"}>
-          <FormsPage
-            tab={formsTab}
-            setTab={setFormsTab}
-            needsReview={[outputForms.some((f) => f.reviews.length), prepop.reviews.length > 0]}
-          >
-            {formsTab === 0 ? (
-              <OutputFormEditor
-                key={`${activeId}-${channel}`}
-                form={activeForm}
-                forms={outputForms}
-                onSelectForm={setActiveId}
-                channel={channel}
-                setChannel={setChannel}
-                setSections={setSections}
-                onPublish={publish}
-              />
-            ) : (
-              <Prepopulation prepop={prepop} setPrepop={setPrepop} onConfirmReview={confirmPrepopReview} />
-            )}
+          <FormsPage>
+            <OutputFormEditor
+              key={`${activeId}-${channel}`}
+              form={activeForm}
+              forms={outputForms}
+              onSelectForm={setActiveId}
+              channel={channel}
+              setChannel={setChannel}
+              setSections={setSections}
+              onPublish={publish}
+            />
           </FormsPage>
         </div>
         <div className={unitTab === 2 ? "" : "hidden"}>
@@ -1650,6 +1622,9 @@ function OutputFormPrototype({ flow }) {
             pastMdt={pastMdt}
             setPastMdt={setPastMdt}
             onConfirmPastMdtReview={confirmPastMdtReview}
+            prepop={prepop}
+            setPrepop={setPrepop}
+            onConfirmPrepopReview={confirmPrepopReview}
           />
         </div>
       </div>
@@ -1658,10 +1633,8 @@ function OutputFormPrototype({ flow }) {
       <HelpDrawer
         page={
           unitTab === 3
-            ? ["other-settings/agenda-columns", "other-settings/past-mdts-fields"][otherTab]
-            : unitTab === 1 && formsTab === 1
-              ? "forms/pre-population"
-              : unitTab === 0
+            ? ["other-settings/agenda-columns", "other-settings/past-mdts-fields", "other-settings/pre-population"][otherTab]
+            : unitTab === 0
                 ? "basic-information"
                 : null
         }

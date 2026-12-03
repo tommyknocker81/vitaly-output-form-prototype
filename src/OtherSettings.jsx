@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence, Reorder } from "framer-motion";
 import { Pencil, Plus, AlertTriangle, ChevronDown, FileText, History } from "lucide-react";
 import { T } from "./tokens.js";
+import Prepopulation from "./Prepopulation.jsx";
 import { previewValue } from "./lorem.js";
 import { AgendaColumns, AMBER, Chip, TypeChip, Btn, EditRow, FieldPicker, InfoTip } from "./MeetingSettings.jsx";
 import { FORM_DIFFS, fieldByKey, versionOf, pastMdtFieldByKey, pastMdtFieldsFor } from "./formVersions.js";
@@ -9,7 +10,7 @@ import { FORM_DIFFS, fieldByKey, versionOf, pastMdtFieldByKey, pastMdtFieldsFor 
 // Care unit › Other settings: Agenda columns (moved from Meeting) and Past MDTs fields
 // (requirement 3 – Past MDTs fields configuration, VS-16817 / VS-16818).
 
-export const OTHER_TABS = ["Agenda columns", "Past MDTs fields"];
+export const OTHER_TABS = ["Agenda columns", "Past MDTs fields", "Report form pre-population"];
 
 /* ------------------------------------------------ past MDTs preview data */
 
@@ -309,9 +310,9 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
 
 /* ------------------------------------------------------------------ page */
 
-export default function OtherSettings({ tab, setTab, agenda, setAgenda, requestForm, onConfirmAgendaReview, pastMdt, setPastMdt, onConfirmPastMdtReview }) {
+export default function OtherSettings({ tab, setTab, agenda, setAgenda, requestForm, onConfirmAgendaReview, pastMdt, setPastMdt, onConfirmPastMdtReview, prepop, setPrepop, onConfirmPrepopReview }) {
   // A dot only while something critical is on screen: a pending review or a column whose field is gone.
-  const flags = [!!agenda.review || agenda.columns.some((k) => fieldByKey(k)?.retired), !!pastMdt.review];
+  const flags = [!!agenda.review || agenda.columns.some((k) => fieldByKey(k)?.retired), !!pastMdt.review, prepop.reviews.length > 0];
   return (
     <main className="px-8 pt-6 pb-10">
       <h2 className="text-[22px] font-semibold leading-[1.2]">Other settings</h2>
@@ -332,8 +333,10 @@ export default function OtherSettings({ tab, setTab, agenda, setAgenda, requestF
       <div className="mt-6">
         {tab === 0 ? (
           <AgendaColumns agenda={agenda} setAgenda={setAgenda} requestForm={requestForm} onConfirmReview={onConfirmAgendaReview} />
-        ) : (
+        ) : tab === 1 ? (
           <PastMdtFields pastMdt={pastMdt} setPastMdt={setPastMdt} onConfirmReview={onConfirmPastMdtReview} />
+        ) : (
+          <Prepopulation prepop={prepop} setPrepop={setPrepop} onConfirmReview={onConfirmPrepopReview} />
         )}
       </div>
     </main>
