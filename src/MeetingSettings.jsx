@@ -1,6 +1,6 @@
 import { useState, useId } from "react";
 import { motion, AnimatePresence, Reorder, useDragControls } from "framer-motion";
-import { Pencil, X, Plus, Search, AlertCircle, AlertTriangle, CalendarDays, Video, Info } from "lucide-react";
+import { X, Plus, Search, AlertCircle, AlertTriangle, CalendarDays, Video, Info } from "lucide-react";
 import { T } from "./tokens.js";
 import { previewValue } from "./lorem.js";
 import GripIcon from "./GripIcon.jsx";
@@ -24,6 +24,54 @@ export function Chip({ bg, fg, children }) {
 
 export function TypeChip({ children }) {
   return <span className="text-[12px] px-2 py-0.5 rounded shrink-0" style={{ background: "var(--default-background)", color: "var(--default-text)" }}>{children}</span>;
+}
+
+// Edit action from the design system: "Icons/Small / edit" (Figma 7004:74677), 24px, primary.
+// Design-system card tabs ("components/tabs-top" in the Figma card 4384:92905): uppercase 13px,
+// active tab bold primary with a 2px underline, the row sits on a 1px divider.
+export function CardTabs({ tabs, active, onChange, label }) {
+  return (
+    <div role="tablist" aria-label={label} className="flex items-end" style={{ borderBottom: `1px solid ${T.border}` }}>
+      {tabs.map(([key, text]) => {
+        const on = key === active;
+        return (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(key)}
+            className="px-4 pt-2 pb-[9px] -mb-px text-[13px] leading-[1.2] uppercase whitespace-nowrap"
+            style={{ color: on ? T.primary : T.bodyText, fontWeight: on ? 700 : 400, borderBottom: `2px solid ${on ? T.primary : "transparent"}` }}
+          >
+            {text}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function EditIconButton({ label = "Edit", onClick }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="w-8 h-8 -mr-1 flex items-center justify-center rounded transition-colors hover:bg-[var(--primary-10)] focus:outline-none focus-visible:ring-2"
+      style={{ color: T.primary, "--tw-ring-color": T.primary }}
+    >
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          fill="currentColor"
+          d="M16.9999 12.6562V17.0002H6.9999V7.0002H11.3439L13.3439 5.0002H6.9999C5.8959 5.0002 4.9999 5.8952 4.9999 7.0002V17.0002C4.9999 18.1042 5.8959 19.0002 6.9999 19.0002H16.9999C18.1039 19.0002 18.9999 18.1042 18.9999 17.0002V10.6562L16.9999 12.6562ZM12.5659 14.0682L9.8259 14.7842C9.4559 14.8812 9.1189 14.5442 9.2159 14.1742L9.9319 11.4342C9.9769 11.2622 10.0659 11.1052 10.1919 10.9792L17.8789 3.2932C18.2699 2.9022 18.9029 2.9022 19.2929 3.2932L20.7069 4.7072C21.0979 5.0972 21.0979 5.7302 20.7069 6.1212L13.0199 13.8072C12.8949 13.9332 12.7379 14.0232 12.5659 14.0682V14.0682Z"
+        />
+      </svg>
+    </button>
+  );
 }
 
 export function Btn({ variant = "primary", children, className = "", ...props }) {
@@ -118,32 +166,8 @@ function AgendaPreview({ columns, mode, setMode, highlight, removed, editing }) 
 
   return (
     <section className="bg-[var(--default-background)] rounded min-w-0" style={{ border: `1px solid ${T.cardBorder}` }}>
-      <div className="flex flex-wrap items-center justify-between gap-3 p-6">
-        <div className="flex items-center gap-3">
-          <h3 className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2]">Preview</h3>
-          {editing && <span className="text-[13px]" style={{ color: T.muted }}>Unsaved changes</span>}
-        </div>
-        <div role="group" aria-label="Preview mode" className="inline-flex rounded overflow-hidden" style={{ border: `1px solid ${T.gray400}` }}>
-          {[["extra", "Additional columns"], ["full", "Full agenda"]].map(([m, label], i) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              onClick={() => setMode(m)}
-              className="px-3 py-1.5 text-[14px]"
-              style={{
-                background: mode === m ? "var(--primary-10)" : "var(--default-background)",
-                color: mode === m ? "var(--primary-text)" : "var(--default-text)",
-                fontWeight: mode === m ? 600 : 400,
-                borderLeft: i ? `1px solid ${T.gray400}` : "none",
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="px-6 pb-6">
+      <CardTabs label="Preview mode" active={mode} onChange={setMode} tabs={[["extra", "Additional columns"], ["full", "Full agenda"]]} />
+      <div className="p-6">
         <p className="text-[13px] mb-3" style={{ color: T.muted }}>
           {removed.length
             ? "Struck-through columns disappear once you confirm the review."
@@ -456,22 +480,20 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
         style={{ border: editing ? `2px solid ${T.primary}` : `1px solid ${T.cardBorder}`, margin: editing ? 0 : 1 }}
         aria-labelledby="cols-h"
       >
-        <div className="p-6 pb-0">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center justify-between gap-3 p-4">
+          <div className="flex items-center gap-2.5 flex-wrap">
               <h3 id="cols-h" className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2]">Agenda columns</h3>
-              {status}
-            </div>
-            {!editing && agenda.columns.length > 0 && (
-              <Btn variant="outline" onClick={() => startEdit(false)}><Pencil size={15} /> Edit</Btn>
-            )}
+            {status}
           </div>
-          <p className="mt-1.5 text-[13px]" style={{ color: T.muted }}>
-            Fields from {agenda.builtOn}{editing && " · drag to reorder"}
-          </p>
+            {!editing && agenda.columns.length > 0 && (
+              <EditIconButton label="Edit agenda columns" onClick={() => startEdit(false)} />
+            )}
         </div>
 
-        <div className="px-6 pb-6">
+        <div className="px-6 pb-6 pt-2">
+          <p className="text-[13px]" style={{ color: T.muted }}>
+            Fields from {agenda.builtOn}{editing && " · drag to reorder"}
+          </p>
           {!editing && gone.length > 0 && (
             <UnavailableNotice form="request" labels={gone.map((k) => fieldByKey(k).label)} onAcknowledge={acknowledge} />
           )}

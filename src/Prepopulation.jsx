@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useId } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Pencil, X, Plus, ArrowRight, ArrowRightLeft, AlertCircle, ChevronDown, Check } from "lucide-react";
 import { T } from "./tokens.js";
-import { InfoTip, UnavailableNotice } from "./MeetingSettings.jsx";
+import { InfoTip, UnavailableNotice, EditIconButton } from "./MeetingSettings.jsx";
 import { MAP_TYPES, mapFieldByKey, mapFieldsFor, mappingIssue, versionOf, FORM_DIFFS, SOURCE_FORMS } from "./formVersions.js";
 
 // Forms › Report form pre-population (requirement 2 – Request > Report field mapping).
@@ -276,25 +276,23 @@ export default function Prepopulation({ prepop, setPrepop, onConfirmReview }) {
       style={{ border: editing ? `2px solid ${T.primary}` : `1px solid ${T.cardBorder}`, margin: editing ? 0 : 1 }}
       aria-labelledby="prepop-h"
     >
-      <div className="p-6 pb-0">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 flex-wrap">
+      <div className="flex items-center justify-between gap-3 p-4">
+        <div className="flex items-center gap-2.5 flex-wrap">
             <h3 id="prepop-h" className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2]">Report form pre-population</h3>
-            {status}
-          </div>
-          {!editing && prepop.mappings.length > 0 && (
-            <Btn variant="outline" onClick={() => startEdit(false)}><Pencil size={15} /> Edit</Btn>
-          )}
+          {status}
         </div>
-        <p className="mt-1.5 text-[13px]" style={{ color: T.muted }}>
+          {!editing && prepop.mappings.length > 0 && (
+            <EditIconButton label="Edit pre-population" onClick={() => startEdit(false)} />
+          )}
+      </div>
+
+      <div className="px-6 pb-6 pt-2">
+        <p className="text-[13px]" style={{ color: T.muted }}>
           From {prepop.builtOn.request} → to {prepop.builtOn.report}
         </p>
         <p className="mt-3.5 text-[14px] leading-[1.5] max-w-[720px]">
           Select which request form fields are pre-populated in the report form.
         </p>
-      </div>
-
-      <div className="px-6 pb-6">
         {!editing && reviews.length > 0 && (
           <UnavailableNotice
             title={reviews.length > 1 ? "The request and report forms have changed" : `The ${SOURCE_FORMS[reviews[0].source].short.toLowerCase()} form has changed`}

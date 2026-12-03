@@ -4,7 +4,7 @@ import { Pencil, Plus, ChevronDown, FileText, History } from "lucide-react";
 import { T } from "./tokens.js";
 import Prepopulation from "./Prepopulation.jsx";
 import { previewValue } from "./lorem.js";
-import { AgendaColumns, AMBER, Chip, TypeChip, Btn, EditRow, FieldPicker, UnavailableNotice } from "./MeetingSettings.jsx";
+import { AgendaColumns, AMBER, Chip, TypeChip, Btn, EditRow, FieldPicker, UnavailableNotice, EditIconButton, CardTabs } from "./MeetingSettings.jsx";
 import { FORM_DIFFS, fieldByKey, versionOf, pastMdtFieldByKey, pastMdtFieldsFor } from "./formVersions.js";
 
 // Care unit › Other settings: Agenda columns (moved from Meeting) and Past MDTs fields
@@ -27,13 +27,13 @@ function HistoricalMdts({ fields, added }) {
   const [open, setOpen] = useState(0);
   return (
     <section className="bg-[var(--default-background)] rounded overflow-hidden" style={{ border: `1px solid ${T.cardBorder}`, boxShadow: "0 1px 3px rgba(0,37,50,.06)" }} aria-label="Past MDTs preview">
-      <div className="grid grid-cols-3 text-[13px] font-semibold uppercase tracking-[0.04em]" style={{ borderBottom: `1px solid ${T.border}` }} aria-hidden="true">
-        <span className="py-3.5 text-center mx-6" style={{ borderBottom: `2px solid ${T.primary}`, marginBottom: -1 }}>
-          Historical MDTs <span className="ml-1 font-normal" style={{ color: T.primary }}>({PAST_REPORTS.length})</span>
-        </span>
-        <span className="py-3.5 text-center" style={{ color: T.gray600 }}>Consultation material</span>
-        <span className="py-3.5 text-center" style={{ color: T.gray600 }}>My notes</span>
-      </div>
+      {/* The clinician's patient panel: only the Historical MDTs tab is part of this preview. */}
+      <CardTabs
+        label="Patient panel tabs"
+        active="history"
+        onChange={() => {}}
+        tabs={[["history", <>Historical MDTs <span className="font-normal">({PAST_REPORTS.length})</span></>], ["material", "Consultation material"], ["notes", "My notes"]]}
+      />
       <ul className="px-6">
         {PAST_REPORTS.map((r, i) => {
           const shown = r.legacy ?? fields;
@@ -155,22 +155,20 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
         style={{ border: editing ? `2px solid ${T.primary}` : `1px solid ${T.cardBorder}`, margin: editing ? 0 : 1 }}
         aria-labelledby="past-h"
       >
-        <div className="p-6 pb-0">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center justify-between gap-3 p-4">
+          <div className="flex items-center gap-2.5 flex-wrap">
               <h3 id="past-h" className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2]">Past MDTs fields</h3>
-              {status}
-            </div>
-            {!editing && pastMdt.fields.length > 0 && (
-              <Btn variant="outline" onClick={() => startEdit(false)}><Pencil size={15} /> Edit</Btn>
-            )}
+            {status}
           </div>
-          <p className="mt-1.5 text-[13px]" style={{ color: T.muted }}>
-            Fields from {pastMdt.builtOn}{editing && " · drag to reorder"}
-          </p>
+            {!editing && pastMdt.fields.length > 0 && (
+              <EditIconButton label="Edit Past MDTs fields" onClick={() => startEdit(false)} />
+            )}
         </div>
 
-        <div className="px-6 pb-6">
+        <div className="px-6 pb-6 pt-2">
+          <p className="text-[13px]" style={{ color: T.muted }}>
+            Fields from {pastMdt.builtOn}{editing && " · drag to reorder"}
+          </p>
           {!editing && removedInReview.length > 0 && (
             <UnavailableNotice form="report" labels={removedInReview.map((k) => pastMdtFieldByKey(k).label)} onAcknowledge={() => onConfirmReview(visible)} />
           )}
