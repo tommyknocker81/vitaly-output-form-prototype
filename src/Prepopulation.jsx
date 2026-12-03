@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useId } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Pencil, X, Plus, ArrowRight, ArrowRightLeft, AlertTriangle, AlertCircle, ChevronDown, Check } from "lucide-react";
+import { Pencil, X, Plus, ArrowRight, ArrowRightLeft, AlertCircle, ChevronDown, Check } from "lucide-react";
 import { T } from "./tokens.js";
-import { InfoTip } from "./MeetingSettings.jsx";
+import { InfoTip, UnavailableNotice } from "./MeetingSettings.jsx";
 import { MAP_TYPES, mapFieldByKey, mapFieldsFor, mappingIssue, versionOf, FORM_DIFFS, SOURCE_FORMS } from "./formVersions.js";
 
 // Forms › Report form pre-population (requirement 2 – Request > Report field mapping).
@@ -234,7 +234,14 @@ export default function Prepopulation({ prepop, setPrepop, onConfirmReview }) {
     }
     return null;
   };
-  const staleCount = prepop.mappings.filter(staleOf).length;
+  // Mappings that use a field the new version removes are left out straight away; the notice names them.
+  const stale = prepop.mappings.filter(staleOf);
+  const visible = prepop.mappings.filter((m) => !staleOf(m));
+  const staleLabel = (m) => {
+    const st = staleOf(m);
+    const field = mapFieldByKey(m[st.side]).label;
+    return `${field} (${st.side === "from" ? "request" : "report"} form)`;
+  };
 
   const requestFields = mapFieldsFor("request", prepop.builtOn.request);
   const reportFields = mapFieldsFor("report", prepop.builtOn.report);
@@ -245,11 +252,12 @@ export default function Prepopulation({ prepop, setPrepop, onConfirmReview }) {
   const usedTargets = draft.map((m) => m.to).filter(Boolean);
 
   const startEdit = (addRow = false) => {
-    setDraft(withIds([...prepop.mappings, ...(addRow ? [{ from: null, to: null }] : [])]));
+    setDraft(withIds([...visible, ...(addRow ? [{ from: null, to: null }] : [])]));
     setEditing(true);
   };
   const save = () => {
-    setPrepop((p) => ({ ...p, mappings: draft.map(({ id, ...m }) => m) }));
+    // Unavailable mappings stay stored (hidden) until the notice is acknowledged.
+    setPrepop((p) => ({ ...p, mappings: [...draft.map(({ id, ...m }) => m), ...stale] }));
     setEditing(false);
   };
   const update = (id, patch) => setDraft((d) => d.map((m) => (m.id === id ? { ...m, ...patch } : m)));
@@ -257,8 +265,8 @@ export default function Prepopulation({ prepop, setPrepop, onConfirmReview }) {
   const status = editing ? (
     <Chip bg="var(--primary-10)" fg="var(--primary-text)">Editing</Chip>
   ) : reviews.length ? (
-    <Chip bg={AMBER.chipBg} fg={AMBER.chipFg}>Needs review</Chip>
-  ) : prepop.mappings.length ? null : (
+    <Chip bg={AMBER.chipBg} fg={AMBER.chipFg}>Change</Chip>
+  ) : visible.length ? null : (
     <Chip bg="var(--subtle-background)" fg="var(--default-text)">Not set up</Chip>
   );
 
@@ -288,21 +296,14 @@ export default function Prepopulation({ prepop, setPrepop, onConfirmReview }) {
 
       <div className="px-6 pb-6">
         {!editing && reviews.length > 0 && (
-          <div role="status" className="mt-4 flex gap-2.5 p-3 rounded" style={{ background: AMBER.bg, border: `1px solid ${AMBER.border}` }}>
-            <AlertTriangle size={20} color={AMBER.icon} className="shrink-0 mt-0.5" />
-            <div className="text-[14px] leading-[1.5]">
-              <p className="font-semibold">
-                {reviews.length > 1 ? "The request and report forms have changed" : `The ${SOURCE_FORMS[reviews[0].source].short.toLowerCase()} form has changed`}
-              </p>
-              <p className="mt-0.5">{staleCount ? "Some fields are not available anymore." : "All mapped fields are still available."}</p>
-              <Btn className="mt-2.5" onClick={onConfirmReview}>
-                {staleCount ? 'Remove "not available" mappings' : "Confirm review"}
-              </Btn>
-            </div>
-          </div>
+          <UnavailableNotice
+            title={reviews.length > 1 ? "The request and report forms have changed" : `The ${SOURCE_FORMS[reviews[0].source].short.toLowerCase()} form has changed`}
+            labels={stale.map(staleLabel)}
+            onAcknowledge={onConfirmReview}
+          />
         )}
 
-        {!editing && prepop.mappings.length === 0 ? (
+        {!editing && visible.length === 0 ? (
           <div className="mt-5 px-6 py-10 rounded flex flex-col items-center text-center" style={{ border: `1px dashed ${T.gray400}`, background: "var(--page-background)" }}>
             <span className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "var(--primary-10)" }}>
               <ArrowRightLeft size={22} color={T.primary} />
@@ -388,24 +389,13 @@ export default function Prepopulation({ prepop, setPrepop, onConfirmReview }) {
           <div className="mt-5">
             <ColumnHeads />
             <ul className="mt-2 flex flex-col gap-2">
-              {prepop.mappings.map((m) => {
-                const stale = staleOf(m);
-                return (
-                  <li key={`${m.from}>${m.to}`} className="flex items-center gap-3">
-                    <FieldBox
-                      fieldKey={m.from}
-                      removedIn={stale?.side === "from" ? stale.version : null}
-                      formName="request form"
-                    />
-                    <ArrowRight size={20} color={T.gray600} className="shrink-0" />
-                    <FieldBox
-                      fieldKey={m.to}
-                      removedIn={stale?.side === "to" ? stale.version : null}
-                      formName="report form"
-                    />
-                  </li>
-                );
-              })}
+              {visible.map((m) => (
+                <li key={`${m.from}>${m.to}`} className="flex items-center gap-3">
+                  <FieldBox fieldKey={m.from} formName="request form" />
+                  <ArrowRight size={20} color={T.gray600} className="shrink-0" />
+                  <FieldBox fieldKey={m.to} formName="report form" />
+                </li>
+              ))}
             </ul>
           </div>
         )}

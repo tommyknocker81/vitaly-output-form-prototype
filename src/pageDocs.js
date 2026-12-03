@@ -148,15 +148,15 @@ export const PAGE_DOCS = {
             story: "As a care unit admin, I want pre-population checked when a request or report form version changes.",
             ac: [
               "**Given** I change the request or report form version and it removes a mapped field, **then** the impact dialog lists \"Report form pre-population\" with the affected fields.",
-              "**When** I start the review, **then** the card shows \"Needs review\" and the notice \"The <request/report> form has changed. Some fields are not available anymore.\"",
-              "**Then** the removed side of each affected mapping is red and struck through; its icon explains that the mapping is skipped when pre-filling.",
+              "**When** I start the review, **then** the card shows the tag \"Change\" and the notice \"The <request/report> form has changed\", listing each unavailable field with its form.",
+              "**Then** mappings that use an unavailable field are no longer shown in the list; only the notice mentions them.",
             ],
           },
           {
             title: "2.2 Confirm the review",
             story: "As a care unit admin, I want to confirm so the new form version can go live.",
             ac: [
-              "**When** I click \"Remove \\\"not available\\\" mappings\", **then** the affected mappings are deleted and the card shows the new form versions.",
+              "**When** I click \"I understand\", **then** the unavailable mappings are removed for good and the card shows the new form versions.",
               "**Given** it was the last affected item, **then** the new form version becomes active.",
               "**Then** all other mappings are carried forward to the new version unchanged.",
             ],
@@ -262,7 +262,7 @@ export const PAGE_DOCS = {
             title: "2.4 Reorder columns",
             story: "As a care unit admin, I want to set the column order, so that the most important information comes first.",
             ac: [
-              "**When** I drag a row by its handle, **then** it moves, numbers update and the preview follows.",
+              "**When** I drag a row by its handle, **then** it moves and the preview follows. Edit rows show the drag handle instead of a number; numbers show again in view mode.",
               "**Then** the handle is a button labelled \"Reorder <field>\"; the order can also be changed with the keyboard.",
               "**Then** dragging starts only from the handle.",
             ],
@@ -308,18 +308,18 @@ export const PAGE_DOCS = {
             title: "4.1 Flag a column whose field was removed",
             story: "As a care unit admin, I want to see when a column points to a field that no longer exists, so that I can clean it up.",
             ac: [
-              "**Then** the status is \"Needs review\" and an amber notice reads \"The request form has changed. Some fields are not available anymore.\"",
-              "**Then** the row has a light red background, red left bar, struck-through grey label, no number and its type tag.",
-              "**Then** a red alert icon shows a tooltip (hover and focus) explaining the form changed and how to delete the column.",
+              "**Then** the tag reads \"Change\" and an amber notice reads \"The request form has changed\" and lists the fields that are no longer available.",
+              "**Then** unavailable columns are not shown in the list, in edit mode or in the preview; the remaining columns are numbered 1, 2, 3…",
+              "**Then** there is nothing to remove by hand: the notice is only there to inform.",
               "**Then** the column is not in the preview.",
             ],
           },
           {
-            title: "4.2 Remove removed-field columns",
+            title: "4.2 Acknowledge the change",
             story: "As a care unit admin, I want to remove those columns in one step.",
             ac: [
-              "**When** I click \"Remove \\\"not available\\\" columns\", **then** they are deleted and the status tag disappears.",
-              "**Given** edit mode, **then** the row keeps its number (red), type tag and red styling, without icon or tooltip; I can remove it with × and save.",
+              "**When** I click \"I understand\", **then** the unavailable columns are removed for good, the notice and the tag disappear and the amber dot clears.",
+              "**Given** I edit and save before acknowledging, **then** the unavailable columns stay hidden and the notice stays until I click I understand.",
               "**Then** a removed field is never offered in the picker.",
             ],
           },
@@ -328,8 +328,8 @@ export const PAGE_DOCS = {
             story: "As a care unit admin, I want agenda columns checked when I switch request form version, so that the agenda never points to fields that disappear.",
             ac: [
               "**Given** I change the request form version, **then** the impact dialog lists \"Meeting agenda columns\" with the removed fields, or \"Not affected\".",
-              "**When** I start the review, **then** the card shows \"Needs review\" and the notice \"The request form has changed. Some fields are not available anymore.\"",
-              "**Then** affected rows use the removed-field style; the preview shows them struck through in red.",
+              "**When** I start the review, **then** the card shows the tag \"Change\" and the notice \"The request form has changed\" naming the unavailable fields.",
+              "**Then** affected columns are hidden in the list and the preview straight away.",
               "**Then** the current version and the agenda stay unchanged until confirmed.",
             ],
           },
@@ -337,7 +337,7 @@ export const PAGE_DOCS = {
             title: "4.4 Confirm the agenda review",
             story: "As a care unit admin, I want to confirm the review so that the new form version can go live.",
             ac: [
-              "**When** I click \"Remove \\\"not available\\\" columns\", **then** they are deleted and the card shows the new version.",
+              "**When** I click \"I understand\", **then** they are removed and the card shows the new version.",
               "**Given** output forms are still in review, **then** a toast says how many remain.",
               "**Given** it was the last item, **then** the new version becomes active: \"<version> is now active for new cases.\"",
               "**Then** Basic information › Forms counts agenda columns in \"<done> of <total> affected items reviewed\"; Cancel change drops the agenda review.",
@@ -421,7 +421,7 @@ export const PAGE_DOCS = {
             title: "1.2 See the configured fields",
             story: "As a care unit admin, I want to see which fields clinicians get from previous reports.",
             ac: [
-              "**Then** the card shows \"Past MDTs fields\", a status tag when relevant (Needs review, Not set up; none when everything is fine), the source form version and a numbered list with type tags.",
+              "**Then** the card shows \"Past MDTs fields\", a status tag when relevant (Change, Not set up; none when everything is fine), the source form version and a numbered list with type tags.",
               "**Then** the count reads \"<n> fields in use\".",
             ],
           },
@@ -461,7 +461,7 @@ export const PAGE_DOCS = {
             story: "As a care unit admin, I want removed fields flagged when the report form version changes.",
             ac: [
               "**Given** I change the report form version, **then** the impact dialog lists \"Past MDTs fields\" with the removed fields, or \"Not affected\".",
-              "**Then** the card shows \"Needs review\", an amber notice and removed rows in red with a tooltip; Other settings and the sub-tab show an amber dot.",
+              "**Then** the card shows the tag \"Change\" and an amber notice naming the unavailable fields; those fields are hidden in the list and the preview; Other settings and the sub-tab show an amber dot.",
               "**Then** removed fields disappear from the preview.",
             ],
           },
@@ -469,7 +469,7 @@ export const PAGE_DOCS = {
             title: "2.2 Confirm the review",
             story: "As a care unit admin, I want to confirm so the new version can go live.",
             ac: [
-              "**When** I click \"Remove \\\"not available\\\" fields\", **then** they are deleted and the card shows the new version.",
+              "**When** I click \"I understand\", **then** they are removed for good and the card shows the new version.",
               "**Given** it was the last affected item, **then** the new report form version becomes active; otherwise a toast says other items remain.",
               "**Then** reports already written on the old version keep their fields.",
             ],

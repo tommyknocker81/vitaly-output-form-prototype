@@ -259,7 +259,6 @@ export function EditRow({ k, n, isNew, onRemove, field, removed }) {
       >
         <GripIcon />
       </button>
-      <span className="w-5 text-[12px] font-bold tabular-nums" style={{ color: gone ? T.danger : "var(--primary-text)" }}>{n}</span>
       <span className="flex-1 font-semibold text-[15px]" style={gone ? { textDecoration: "line-through", color: T.gray600 } : undefined}>{f.label}</span>
       {isNew && <Chip bg="var(--primary-10)" fg="var(--primary-text)">New</Chip>}
       <TypeChip>{f.type}</TypeChip>
@@ -384,6 +383,32 @@ function SystemColumns() {
 }
 
 
+// A form change made some configured fields unavailable. They are already left out of the list and the
+// preview; this notice names them, and acknowledging it removes them from the configuration for good.
+export function UnavailableNotice({ form, title, labels, onAcknowledge }) {
+  return (
+    <div role="status" className="mt-4 flex gap-2.5 p-3 rounded" style={{ background: AMBER.bg, border: `1px solid ${AMBER.border}` }}>
+      <AlertTriangle size={20} color={AMBER.icon} className="shrink-0 mt-0.5" />
+      <div className="text-[14px] leading-[1.5] min-w-0">
+        <p className="font-semibold">{title ?? `The ${form} form has changed`}</p>
+        {labels.length ? (
+          <>
+            <p className="mt-0.5">
+              {labels.length > 1 ? "These fields are no longer available and have been removed:" : "This field is no longer available and has been removed:"}
+            </p>
+            <ul className="mt-1 list-disc pl-5">
+              {labels.map((l) => <li key={l} className="font-semibold">{l}</li>)}
+            </ul>
+          </>
+        ) : (
+          <p className="mt-0.5">All configured fields are still available.</p>
+        )}
+        <Btn className="mt-2.5" onClick={onAcknowledge}>I understand</Btn>
+      </div>
+    </div>
+  );
+}
+
 export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(agenda.columns);
@@ -392,33 +417,36 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
 
   const review = agenda.review;
   const removedInReview = review ? agenda.columns.filter((k) => FORM_DIFFS[review.to].removed.includes(k)) : [];
-  // Columns whose field no longer exists on the active request form: hidden on the agenda until removed here.
+  // Columns whose field no longer exists on the request form (retired earlier, or removed by the new version).
   const orphans = agenda.columns.filter((k) => fieldByKey(k)?.retired);
-  const removeOrphans = () => setAgenda((a) => ({ ...a, columns: a.columns.filter((k) => !orphans.includes(k)) }));
+  const gone = [...removedInReview, ...orphans];
+  // Unavailable columns are left out straight away; the notice names them until it's acknowledged.
+  const visible = agenda.columns.filter((k) => !gone.includes(k));
+  const acknowledge = () =>
+    review ? onConfirmReview(agenda.columns.filter((k) => !orphans.includes(k))) : setAgenda((a) => ({ ...a, columns: a.columns.filter((k) => !orphans.includes(k)) }));
   // While a review is pending the live form is still the old one; edit against it.
   const fields = columnFieldsFor(agenda.builtOn);
-  const columns = editing ? draft.filter((k) => !orphans.includes(k)) : agenda.columns.filter((k) => !orphans.includes(k));
+  const columns = editing ? draft : visible;
   const added = editing ? draft.filter((k) => !agenda.columns.includes(k)) : [];
   const available = fields.filter((f) => !draft.includes(f.key));
   const full = false; // no maximum: add as many columns as needed
 
   const startEdit = (withPicker = false) => {
-    setDraft(agenda.columns);
+    setDraft(visible);
     setEditing(true);
     setPicker(withPicker);
   };
   const save = () => {
-    // Removing every flagged column by hand resolves the review, same as the confirm button.
-    if (review && !draft.some((k) => FORM_DIFFS[review.to].removed.includes(k))) onConfirmReview(draft);
-    else setAgenda((a) => ({ ...a, columns: draft }));
+    // Unavailable columns stay stored (hidden) until the notice is acknowledged.
+    setAgenda((a) => ({ ...a, columns: [...draft, ...gone] }));
     setEditing(false);
     setPicker(false);
   };
 
   const status = editing ? (
     <Chip bg="var(--primary-10)" fg="var(--primary-text)">Editing</Chip>
-  ) : review || orphans.length ? (
-    <Chip bg={AMBER.chipBg} fg={AMBER.chipFg}>Needs review</Chip>
+  ) : gone.length ? (
+    <Chip bg={AMBER.chipBg} fg={AMBER.chipFg}>Change</Chip>
   ) : null;
 
   return (
@@ -444,29 +472,11 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
         </div>
 
         <div className="px-6 pb-6">
-          {!editing && !review && orphans.length > 0 && (
-            <div role="status" className="mt-4 flex gap-2.5 p-3 rounded" style={{ background: AMBER.bg, border: `1px solid ${AMBER.border}` }}>
-              <AlertTriangle size={20} color={AMBER.icon} className="shrink-0 mt-0.5" />
-              <div className="text-[14px] leading-[1.5]">
-                <p className="font-semibold">The request form has changed</p>
-                <p className="mt-0.5">Some fields are not available anymore.</p>
-                <Btn className="mt-2.5" onClick={removeOrphans}>Remove "not available" columns</Btn>
-              </div>
-            </div>
+          {!editing && gone.length > 0 && (
+            <UnavailableNotice form="request" labels={gone.map((k) => fieldByKey(k).label)} onAcknowledge={acknowledge} />
           )}
 
-          {!editing && review && removedInReview.length > 0 && (
-            <div role="status" className="mt-4 flex gap-2.5 p-3 rounded" style={{ background: AMBER.bg, border: `1px solid ${AMBER.border}` }}>
-              <AlertTriangle size={20} color={AMBER.icon} className="shrink-0 mt-0.5" />
-              <div className="text-[14px] leading-[1.5]">
-                <p className="font-semibold">The request form has changed</p>
-                <p className="mt-0.5">Some fields are not available anymore.</p>
-                <Btn className="mt-2.5" onClick={() => onConfirmReview(agenda.columns.filter((k) => !orphans.includes(k)))}>Remove "not available" columns</Btn>
-              </div>
-            </div>
-          )}
-
-          {!editing && agenda.columns.length === 0 ? (
+          {!editing && visible.length === 0 ? (
             <div className="mt-5 px-4 py-6 rounded text-center" style={{ border: `1px dashed ${T.gray400}` }}>
               <p className="font-semibold">No additional columns yet</p>
               <p className="mt-1 mb-3.5 text-[14px]" style={{ color: T.muted }}>
@@ -483,57 +493,21 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
               {editing ? (
                 <Reorder.Group axis="y" values={draft} onReorder={setDraft} className="mt-3.5 flex flex-col gap-1.5">
                   {draft.map((k, i) => (
-                    <EditRow key={k} k={k} n={i + 1} isNew={added.includes(k)} removed={removedInReview.includes(k)} onRemove={(x) => setDraft((d) => d.filter((y) => y !== x))} />
+                    <EditRow key={k} k={k} n={i + 1} isNew={added.includes(k)} onRemove={(x) => setDraft((d) => d.filter((y) => y !== x))} />
                   ))}
                 </Reorder.Group>
               ) : (
                 <ol className="mt-3.5 flex flex-col gap-1.5">
-                  {(() => {
-                    let n = 0;
-                    return agenda.columns.map((k) => {
-                      const f = fieldByKey(k);
-                      const inReview = removedInReview.includes(k);
-                      const gone = inReview || orphans.includes(k);
-                      if (!gone) n++;
-                      return (
-                        <li
-                          key={k}
-                          className="flex items-center gap-2.5 px-3 py-2.5 rounded"
-                          style={
-                            gone
-                              ? { border: "1px solid var(--danger-background)", background: "var(--danger-background)", boxShadow: `inset 3px 0 0 ${T.danger}` }
-                              : { border: "1px solid transparent", background: T.light }
-                          }
-                        >
-                          {gone ? (
-                            <InfoTip label={`Why ${f.label} is marked as removed`}>
-                              {inReview ? (
-                                <>
-                                  <span className="block font-semibold mb-1">Not available</span>
-                                  The request form has changed and no longer contains this field, so this column can't be shown on the agenda.
-                                  <span className="block mt-2" style={{ color: "rgba(255,255,255,0.72)" }}>
-                                    To delete it, use <strong className="text-white">Remove "not available" columns</strong> above.
-                                  </span>
-                                </>
-                              ) : (
-                                <>
-                                  <span className="block font-semibold mb-1">Not available</span>
-                                  The request form has changed and no longer contains this field, so this column is hidden on the agenda.
-                                  <span className="block mt-2" style={{ color: "rgba(255,255,255,0.72)" }}>
-                                    To delete it, use <strong className="text-white">Remove "not available" columns</strong> above, or click <strong className="text-white">Edit</strong> and remove it with ×.
-                                  </span>
-                                </>
-                              )}
-                            </InfoTip>
-                          ) : (
-                            <span className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[12px] font-bold" style={{ background: "var(--primary-10)", color: "var(--primary-text)" }}>{n}</span>
-                          )}
-                          <span className="flex-1 font-semibold" style={{ textDecoration: gone ? "line-through" : "none", color: gone ? T.gray600 : T.bodyText }}>{f.label}</span>
-                          <TypeChip>{f.type}</TypeChip>
-                        </li>
-                      );
-                    });
-                  })()}
+                  {visible.map((k, i) => {
+                    const f = fieldByKey(k);
+                    return (
+                      <li key={k} className="flex items-center gap-2.5 px-3 py-2.5 rounded" style={{ border: "1px solid transparent", background: T.light }}>
+                        <span className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[12px] font-bold" style={{ background: "var(--primary-10)", color: "var(--primary-text)" }}>{i + 1}</span>
+                        <span className="flex-1 font-semibold" style={{ color: T.bodyText }}>{f.label}</span>
+                        <TypeChip>{f.type}</TypeChip>
+                      </li>
+                    );
+                  })}
                 </ol>
               )}
 
@@ -587,7 +561,7 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
           mode={mode}
           setMode={setMode}
           highlight={added}
-          removed={editing ? [] : removedInReview}
+          removed={[]}
           editing={editing}
         />
       </div>

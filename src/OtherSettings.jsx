@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { motion, AnimatePresence, Reorder } from "framer-motion";
-import { Pencil, Plus, AlertTriangle, ChevronDown, FileText, History } from "lucide-react";
+import { Pencil, Plus, ChevronDown, FileText, History } from "lucide-react";
 import { T } from "./tokens.js";
 import Prepopulation from "./Prepopulation.jsx";
 import { previewValue } from "./lorem.js";
-import { AgendaColumns, AMBER, Chip, TypeChip, Btn, EditRow, FieldPicker, InfoTip } from "./MeetingSettings.jsx";
+import { AgendaColumns, AMBER, Chip, TypeChip, Btn, EditRow, FieldPicker, UnavailableNotice } from "./MeetingSettings.jsx";
 import { FORM_DIFFS, fieldByKey, versionOf, pastMdtFieldByKey, pastMdtFieldsFor } from "./formVersions.js";
 
 // Care unit › Other settings: Agenda columns (moved from Meeting) and Past MDTs fields
@@ -122,30 +122,31 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
   // While a review is pending the live form is still the old one; edit against it.
   const available = pastMdtFieldsFor(pastMdt.builtOn).filter((f) => !draft.includes(f.key));
   const added = editing ? draft.filter((k) => !pastMdt.fields.includes(k)) : [];
-  const previewFields = editing ? draft : pastMdt.fields.filter((k) => !removedInReview.includes(k));
+  // Unavailable fields are left out straight away; the notice names them until it's acknowledged.
+  const visible = pastMdt.fields.filter((k) => !removedInReview.includes(k));
+  const previewFields = editing ? draft : visible;
 
   const startEdit = (withPicker = false) => {
-    setDraft(pastMdt.fields);
+    setDraft(visible);
     setEditing(true);
     setPicker(withPicker);
   };
   const save = () => {
-    // Removing every flagged field by hand resolves the review, same as the confirm button.
-    if (review && !draft.some((k) => FORM_DIFFS[review.to].removed.includes(k))) onConfirmReview(draft);
-    else setPastMdt((p) => ({ ...p, fields: draft }));
+    // Unavailable fields stay stored (hidden) until the notice is acknowledged.
+    setPastMdt((p) => ({ ...p, fields: [...draft, ...removedInReview] }));
     setEditing(false);
     setPicker(false);
   };
 
   const status = editing ? (
     <Chip bg="var(--primary-10)" fg="var(--primary-text)">Editing</Chip>
-  ) : review ? (
-    <Chip bg={AMBER.chipBg} fg={AMBER.chipFg}>Needs review</Chip>
-  ) : pastMdt.fields.length ? null : (
+  ) : removedInReview.length ? (
+    <Chip bg={AMBER.chipBg} fg={AMBER.chipFg}>Change</Chip>
+  ) : visible.length ? null : (
     <Chip bg="var(--subtle-background)" fg="var(--default-text)">Not set up</Chip>
   );
 
-  const kept = pastMdt.fields.length - removedInReview.length;
+  const kept = visible.length;
 
   return (
     <div className="flex flex-col lg:flex-row gap-6 items-start">
@@ -170,18 +171,11 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
         </div>
 
         <div className="px-6 pb-6">
-          {!editing && review && removedInReview.length > 0 && (
-            <div role="status" className="mt-4 flex gap-2.5 p-3 rounded" style={{ background: AMBER.bg, border: `1px solid ${AMBER.border}` }}>
-              <AlertTriangle size={20} color={AMBER.icon} className="shrink-0 mt-0.5" />
-              <div className="text-[14px] leading-[1.5]">
-                <p className="font-semibold">The report form has changed</p>
-                <p className="mt-0.5">Some fields are not available anymore.</p>
-                <Btn className="mt-2.5" onClick={() => onConfirmReview()}>Remove "not available" fields</Btn>
-              </div>
-            </div>
+          {!editing && removedInReview.length > 0 && (
+            <UnavailableNotice form="report" labels={removedInReview.map((k) => pastMdtFieldByKey(k).label)} onAcknowledge={() => onConfirmReview(visible)} />
           )}
 
-          {!editing && pastMdt.fields.length === 0 ? (
+          {!editing && visible.length === 0 ? (
             <div className="mt-5 px-6 py-10 rounded flex flex-col items-center text-center" style={{ border: `1px dashed ${T.gray400}`, background: "var(--page-background)" }}>
               <span className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "var(--primary-10)" }}>
                 <History size={22} color={T.primary} />
@@ -200,15 +194,7 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
                 </p>
               )}
               <p className="mt-3 text-[13px]" style={{ color: "var(--default-text)" }}>
-                {editing
-                  ? (() => {
-                      const gone = draft.filter((k) => removedInReview.includes(k)).length;
-                      const kept = draft.length - gone;
-                      return `${kept} field${kept === 1 ? "" : "s"} selected${gone ? ` · ${gone} removed` : ""}`;
-                    })()
-                  : removedInReview.length
-                    ? `${kept} field${kept === 1 ? "" : "s"} in use · ${removedInReview.length} removed`
-                    : `${kept} field${kept === 1 ? "" : "s"} in use`}
+                {editing ? `${draft.length} field${draft.length === 1 ? "" : "s"} selected` : `${kept} field${kept === 1 ? "" : "s"} in use`}
               </p>
 
               {editing ? (
@@ -220,46 +206,22 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
                       n={i + 1}
                       field={pastMdtFieldByKey(k)}
                       isNew={added.includes(k)}
-                      removed={removedInReview.includes(k)}
                       onRemove={(x) => setDraft((d) => d.filter((y) => y !== x))}
                     />
                   ))}
                 </Reorder.Group>
               ) : (
                 <ol className="mt-2.5 flex flex-col gap-1.5">
-                  {(() => {
-                    let n = 0;
-                    return pastMdt.fields.map((k) => {
-                      const f = pastMdtFieldByKey(k);
-                      const gone = removedInReview.includes(k);
-                      if (!gone) n++;
-                      return (
-                        <li
-                          key={k}
-                          className="flex items-center gap-2.5 px-3 py-2.5 rounded"
-                          style={
-                            gone
-                              ? { border: "1px solid var(--danger-background)", background: "var(--danger-background)", boxShadow: `inset 3px 0 0 ${T.danger}` }
-                              : { border: "1px solid transparent", background: T.light }
-                          }
-                        >
-                          {gone ? (
-                            <InfoTip label={`Why ${f.label} is marked as removed`}>
-                              <span className="block font-semibold mb-1">Not available</span>
-                              The report form has changed and no longer contains this field. Previous reports still show it.
-                              <span className="block mt-2" style={{ color: "rgba(255,255,255,0.72)" }}>
-                                To delete it, use <strong className="text-white">Remove "not available" fields</strong> above.
-                              </span>
-                            </InfoTip>
-                          ) : (
-                            <span className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[12px] font-bold" style={{ background: "var(--primary-10)", color: "var(--primary-text)" }}>{n}</span>
-                          )}
-                          <span className="flex-1 font-semibold" style={{ textDecoration: gone ? "line-through" : "none", color: gone ? T.gray600 : T.bodyText }}>{f.label}</span>
-                          <TypeChip>{f.type}</TypeChip>
-                        </li>
-                      );
-                    });
-                  })()}
+                  {visible.map((k, i) => {
+                    const f = pastMdtFieldByKey(k);
+                    return (
+                      <li key={k} className="flex items-center gap-2.5 px-3 py-2.5 rounded" style={{ border: "1px solid transparent", background: T.light }}>
+                        <span className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[12px] font-bold" style={{ background: "var(--primary-10)", color: "var(--primary-text)" }}>{i + 1}</span>
+                        <span className="flex-1 font-semibold" style={{ color: T.bodyText }}>{f.label}</span>
+                        <TypeChip>{f.type}</TypeChip>
+                      </li>
+                    );
+                  })}
                 </ol>
               )}
 
