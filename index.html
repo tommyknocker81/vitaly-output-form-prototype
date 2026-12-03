@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Output Form Prototype</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+    <style>
+      /* Synced with Figma OpenLine-Vitaly › Variables › Components › misc/* (light + dark modes).
+         Names = each variable's WEB code syntax. Dark reference frame: 6893:229993, light: 14597:492. */
+      :root {
+        color-scheme: light;
+        --default-background: #FFFFFF; --page-background: #F7F8FA; --subtle-background: #E9EEF0;
+        --hover-background: rgba(0,0,0,0.04); --inverse-background: #002532;
+        --default-text: #001E2D; --strong-text: #070707; --muted-text: #727C82; --primary-text: #004E65;
+        --divider: #BCC2C6; --input-border: #D6DCDF; --control-border: rgba(0,0,0,0.25);
+        --secondary-button-background: #FFFFFF; --secondary-button-text: #001E2D;
+        --disabled-button-bg: #E9EEF0; --disabled-button-text: #98A0A4;
+        --primary-5: rgba(0,128,163,0.05); --primary-10: rgba(0,128,163,0.1); --danger-5: rgba(206,89,82,0.05);
+        --danger-background: #FFF0EE; --danger-text: #A72D27;
+        --warning-background: #FFF6EB; --warning-text: #A3610E;
+        --success-background: #EEF9EC; --success-text: #2E6620;
+        --avatar-background: #E9F7FD; --avatar-border: #D8ECF5; --neutral-badge: #98A0A4;
+        /* Prototype-only: no purple in the Figma palette yet ("Re-scheduled" badge) */
+        --rescheduled-background: #EEDFF5; --rescheduled-text: #7A3E94;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --default-background: #001922; --page-background: #001E2D; --subtle-background: #0B2330;
+        --hover-background: rgba(255,255,255,0.06); --inverse-background: #0080A3;
+        --default-text: #BCC2C6; --strong-text: #D6DCDF; --muted-text: #98A0A4; --primary-text: #89BDD3;
+        --divider: #002532; --input-border: #384750; --control-border: rgba(255,255,255,0.3);
+        --secondary-button-background: #001922; --secondary-button-text: #D6DCDF;
+        --disabled-button-bg: #20333E; --disabled-button-text: #536067;
+        --primary-5: rgba(0,128,163,0.1); --primary-10: rgba(0,128,163,0.2); --danger-5: rgba(206,89,82,0.15);
+        --danger-background: rgba(199,65,57,0.14); --danger-text: #EF9C92;
+        --warning-background: rgba(255,184,83,0.1); --warning-text: #FFC983;
+        --success-background: rgba(98,167,82,0.14); --success-text: #A9D2A0;
+        --avatar-background: rgba(255,255,255,0.06); --avatar-border: rgba(255,255,255,0.16); --neutral-badge: #98A0A4;
+        --rescheduled-background: rgba(122,62,148,0.28); --rescheduled-text: #C99BDD;
+      }
+      body { background: var(--page-background); color: var(--default-text); transition: background-color .2s; }
+    </style>
+    <script>try { if (localStorage.getItem("vitaly-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
+    <script type="module" crossorigin src="/vitaly-output-form-prototype/assets/index-lz0FS279.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
