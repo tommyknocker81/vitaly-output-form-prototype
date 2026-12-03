@@ -258,9 +258,7 @@ export default function Prepopulation({ prepop, setPrepop, onConfirmReview }) {
     <Chip bg="var(--primary-10)" fg="var(--primary-text)">Editing</Chip>
   ) : reviews.length ? (
     <Chip bg={AMBER.chipBg} fg={AMBER.chipFg}>Needs review</Chip>
-  ) : prepop.mappings.length ? (
-    <Chip bg="var(--success-background)" fg="var(--success-text)">Up to date</Chip>
-  ) : (
+  ) : prepop.mappings.length ? null : (
     <Chip bg="var(--subtle-background)" fg="var(--default-text)">Not set up</Chip>
   );
 
@@ -284,7 +282,7 @@ export default function Prepopulation({ prepop, setPrepop, onConfirmReview }) {
           From {prepop.builtOn.request} → to {prepop.builtOn.report}
         </p>
         <p className="mt-3.5 text-[14px] leading-[1.5] max-w-[720px]">
-          When a referral enters <strong>In review</strong> and the scribe opens the Decision draft for the first time, these report fields are filled in with the request form's values. They keep updating until the MDT decision is saved.
+          Select which request form fields are pre-populated in the report form.
         </p>
       </div>
 
@@ -293,19 +291,12 @@ export default function Prepopulation({ prepop, setPrepop, onConfirmReview }) {
           <div role="status" className="mt-4 flex gap-2.5 p-3 rounded" style={{ background: AMBER.bg, border: `1px solid ${AMBER.border}` }}>
             <AlertTriangle size={20} color={AMBER.icon} className="shrink-0 mt-0.5" />
             <div className="text-[14px] leading-[1.5]">
-              <p className="font-semibold">One or more forms are changing. Please review.</p>
-              <ul className="mt-0.5">
-                {reviews.map((r) => (
-                  <li key={r.to}>{SOURCE_FORMS[r.source].short} form: {versionOf(r.from)} → {versionOf(r.to)}</li>
-                ))}
-              </ul>
-              <p className="mt-0.5">
-                {staleCount
-                  ? `${staleCount} mapping${staleCount > 1 ? "s use fields" : " uses a field"} the new version removes. Removed mappings are skipped when the report is pre-filled.`
-                  : "No mapping uses a removed field."}
+              <p className="font-semibold">
+                {reviews.length > 1 ? "The request and report forms have changed" : `The ${SOURCE_FORMS[reviews[0].source].short.toLowerCase()} form has changed`}
               </p>
+              <p className="mt-0.5">{staleCount ? "Some fields are not available anymore." : "All mapped fields are still available."}</p>
               <Btn className="mt-2.5" onClick={onConfirmReview}>
-                {staleCount ? `Remove ${staleCount} mapping${staleCount > 1 ? "s" : ""} and confirm` : "Confirm review"}
+                {staleCount ? 'Remove "not available" mappings' : "Confirm review"}
               </Btn>
             </div>
           </div>

@@ -1307,8 +1307,22 @@ function initialState(flow) {
       request: { active: INITIAL_BUILT_ON.request, pending: null },
       report: { active: INITIAL_BUILT_ON.report, pending: null },
     },
-    // Starts empty: the admin sets up the first mappings from the empty state.
-    prepop: { mappings: [], builtOn: { ...INITIAL_BUILT_ON }, reviews: [] },
+    // Positive flow starts empty (the admin sets up the first mappings from the empty state).
+    // Negative flow has mappings in place, two of which use fields the new form versions remove.
+    prepop: {
+      mappings:
+        flow === "negative"
+          ? [
+              { from: "req.proposed_conclusion", to: "rep.conclusion" },
+              { from: "req.proposed_policy", to: "rep.policy" }, // request v2 removes Proposed policy
+              { from: "req.proposed_study", to: "rep.clinical_study" }, // report v2 removes Clinical study
+              { from: "req.diagnosis", to: "rep.diagnosis" },
+              { from: "req.diagnosis_date", to: "rep.diagnosis_date" },
+            ]
+          : [],
+      builtOn: { ...INITIAL_BUILT_ON },
+      reviews: [],
+    },
     agenda: {
       // Referral source is no longer on the request form: only the negative flow keeps it.
       columns:

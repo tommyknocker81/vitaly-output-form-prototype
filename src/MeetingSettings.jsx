@@ -1,6 +1,6 @@
 import { useState, useId } from "react";
 import { motion, AnimatePresence, Reorder, useDragControls } from "framer-motion";
-import { Pencil, X, Plus, Search, AlertCircle, AlertTriangle, ChevronDown, CalendarDays, Video, Info } from "lucide-react";
+import { Pencil, X, Plus, Search, AlertCircle, AlertTriangle, CalendarDays, Video, Info } from "lucide-react";
 import { T } from "./tokens.js";
 import { previewValue } from "./lorem.js";
 import GripIcon from "./GripIcon.jsx";
@@ -94,7 +94,6 @@ const cellBase = "px-3 py-2.5 whitespace-nowrap text-[14px]";
 const SAMPLE_TEXT = previewValue({ type: "Text" });
 
 function AgendaPreview({ columns, mode, setMode, highlight, removed, editing }) {
-  const [collapsed, setCollapsed] = useState(new Set());
   const full = mode === "full";
   const extra = columns.map((k) => ({ key: k, field: fieldByKey(k) }));
 
@@ -116,8 +115,6 @@ function AgendaPreview({ columns, mode, setMode, highlight, removed, editing }) 
     outline: highlight.includes(k) ? `2px dashed ${T.primary}` : "none",
     outlineOffset: -2,
   });
-
-  const totalCols = (full ? SYSTEM_COLUMNS.length : 4) + extra.length;
 
   return (
     <section className="bg-[var(--default-background)] rounded min-w-0" style={{ border: `1px solid ${T.cardBorder}` }}>
@@ -188,64 +185,44 @@ function AgendaPreview({ columns, mode, setMode, highlight, removed, editing }) 
               </tr>
             </thead>
             <tbody>
-              {PATIENTS.map((g) => {
-                const open = !collapsed.has(g.hospital);
-                return [
-                  <tr key={g.hospital} style={{ borderBottom: `1px solid ${T.border}` }}>
-                    <td colSpan={totalCols} className="px-3 py-2">
-                      <button
-                        type="button"
-                        onClick={() => setCollapsed((c) => { const n = new Set(c); n.has(g.hospital) ? n.delete(g.hospital) : n.add(g.hospital); return n; })}
-                        className="flex items-center gap-2 text-[18px] font-semibold"
-                        aria-expanded={open}
-                      >
-                        <motion.span initial={false} animate={{ rotate: open ? 0 : -90 }} className="flex"><ChevronDown size={18} color={T.primary} /></motion.span>
-                        {g.hospital}
-                      </button>
-                    </td>
-                  </tr>,
-                  ...(open
-                    ? g.rows.map((r, i) => (
-                        <tr key={r.name} style={{ borderBottom: `1px solid ${T.border}` }}>
-                          <td className={cellBase} style={{ color: T.gray600 }}>{i + 1}</td>
-                          <td className={cellBase}>
-                            <div className="flex items-center gap-2.5">
-                              <SexIcon sex={r.sex} />
-                              <div className="leading-tight">
-                                <div className="font-semibold text-[14px]">LAST NAME, first name</div>
-                                <div className="text-[12px]" style={{ color: T.gray600 }}>ID xxxxxxx - dd/mm/yyyy</div>
-                              </div>
+              {PATIENTS.flatMap((g) => g.rows).map((r, i) => (
+                <tr key={r.name} style={{ borderBottom: `1px solid ${T.border}` }}>
+                  <td className={cellBase} style={{ color: T.gray600 }}>{i + 1}</td>
+                  <td className={cellBase}>
+                    <div className="flex items-center gap-2.5">
+                      <SexIcon sex={r.sex} />
+                      <div className="leading-tight">
+                        <div className="font-semibold text-[14px]">LAST NAME, first name</div>
+                        <div className="text-[12px]" style={{ color: T.gray600 }}>ID xxxxxxx - dd/mm/yyyy</div>
+                      </div>
+                    </div>
+                  </td>
+                  {full ? (
+                    <>
+                      <td className={cellBase}>
+                        <div className="flex gap-1">
+                          {r.tags.map((t) => (
+                            <span key={t} className="px-2 rounded-full text-[11px] leading-[20px] font-bold uppercase tracking-[0.08em]" style={{ background: TAG_STYLE[t].bg, color: TAG_STYLE[t].fg }}>{t}</span>
+                              ))}
                             </div>
                           </td>
-                          {full ? (
-                            <>
-                              <td className={cellBase}>
-                                <div className="flex gap-1">
-                                  {r.tags.map((t) => (
-                                    <span key={t} className="px-2 rounded-full text-[11px] leading-[20px] font-bold uppercase tracking-[0.08em]" style={{ background: TAG_STYLE[t].bg, color: TAG_STYLE[t].fg }}>{t}</span>
-                                  ))}
-                                </div>
-                              </td>
-                              <td className={cellBase}>{SAMPLE_TEXT}</td>
-                            </>
-                          ) : (
-                            <td className={cellBase} style={{ color: T.muted }}>…</td>
-                          )}
-                          {extra.map(({ key }) => (
-                            <td key={key} className={cellBase} style={cellCfg(key)}>
-                              {previewValue(fieldByKey(key))}
-                            </td>
-                          ))}
-                          {full ? (
-                            [SAMPLE_TEXT, SAMPLE_TEXT, SAMPLE_TEXT, "dd/mm/yyyy", "—"].map((v, j) => <td key={j} className={cellBase}>{v}</td>)
-                          ) : (
-                            <td className={cellBase} style={{ color: T.muted }}>…</td>
-                          )}
-                        </tr>
-                      ))
-                    : []),
-                ];
-              })}
+                          <td className={cellBase}>{SAMPLE_TEXT}</td>
+                        </>
+                      ) : (
+                        <td className={cellBase} style={{ color: T.muted }}>…</td>
+                      )}
+                      {extra.map(({ key }) => (
+                        <td key={key} className={cellBase} style={cellCfg(key)}>
+                          {previewValue(fieldByKey(key))}
+                        </td>
+                      ))}
+                      {full ? (
+                        [SAMPLE_TEXT, SAMPLE_TEXT, SAMPLE_TEXT, "dd/mm/yyyy", "—"].map((v, j) => <td key={j} className={cellBase}>{v}</td>)
+                      ) : (
+                        <td className={cellBase} style={{ color: T.muted }}>…</td>
+                      )}
+                    </tr>
+              ))}
             </tbody>
           </table>
         </div>

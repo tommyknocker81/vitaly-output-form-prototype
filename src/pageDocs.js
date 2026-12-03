@@ -106,7 +106,7 @@ export const PAGE_DOCS = {
             ac: [
               "**Then** the card shows \"From <request form> → to <report form>\" and an explanation of when pre-filling happens.",
               "**Then** each mapping is a row: request field with type tag → report field with type tag, under the headers \"From — request form\" and \"To — report form\".",
-              "**Then** the status reads \"Up to date\" and an Edit button is shown.",
+              "**Then** there is no status tag (a tag only appears when something needs attention) and an Edit button is shown.",
             ],
           },
           {
@@ -148,7 +148,7 @@ export const PAGE_DOCS = {
             story: "As a care unit admin, I want pre-population checked when a request or report form version changes.",
             ac: [
               "**Given** I change the request or report form version and it removes a mapped field, **then** the impact dialog lists \"Report form pre-population\" with the affected fields.",
-              "**When** I start the review, **then** the card shows \"Needs review\" and the banner \"One or more forms are changing. Please review.\" with the version changes.",
+              "**When** I start the review, **then** the card shows \"Needs review\" and the notice \"The <request/report> form has changed. Some fields are not available anymore.\"",
               "**Then** the removed side of each affected mapping is red and struck through; its icon explains that the mapping is skipped when pre-filling.",
             ],
           },
@@ -156,7 +156,7 @@ export const PAGE_DOCS = {
             title: "2.2 Confirm the review",
             story: "As a care unit admin, I want to confirm so the new form version can go live.",
             ac: [
-              "**When** I click \"Remove <n> mapping(s) and confirm\", **then** the affected mappings are deleted and the card shows the new form versions.",
+              "**When** I click \"Remove \\\"not available\\\" mappings\", **then** the affected mappings are deleted and the card shows the new form versions.",
               "**Given** it was the last affected item, **then** the new form version becomes active.",
               "**Then** all other mappings are carried forward to the new version unchanged.",
             ],
@@ -276,7 +276,7 @@ export const PAGE_DOCS = {
             title: "3.1 Preview the agenda with my columns",
             story: "As a care unit admin, I want to see how the agenda will look, so that I can judge my configuration.",
             ac: [
-              "**Then** a PREVIEW card shows the agenda with sample cases, grouped by hospital; groups collapse and expand.",
+              "**Then** a PREVIEW card shows the agenda with sample cases in one numbered list (no grouping).",
               "**Then** each row shows the number and patient cell (sex icon, NAME, ID, date of birth).",
               "**Then** additional columns sit between Organisation and Treating clinician with highlighted header and cells; empty values show \"—\".",
             ],
