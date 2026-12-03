@@ -4,7 +4,7 @@ import { Pencil, X, Plus, Search, AlertCircle, AlertTriangle, ChevronDown, Calen
 import { T } from "./tokens.js";
 import { previewValue } from "./lorem.js";
 import GripIcon from "./GripIcon.jsx";
-import { MAX_AGENDA_COLUMNS, columnFieldsFor, fieldByKey, versionOf, FORM_DIFFS } from "./formVersions.js";
+import { columnFieldsFor, fieldByKey, versionOf, FORM_DIFFS } from "./formVersions.js";
 
 // Care unit › Meeting (agenda columns from the "Care unit – Meeting agenda columns" canvas,
 // styled after the Vitaly MDT meeting Patient list in Figma).
@@ -12,7 +12,7 @@ import { MAX_AGENDA_COLUMNS, columnFieldsFor, fieldByKey, versionOf, FORM_DIFFS 
 // Agenda columns moved to Care unit › Other settings (see OtherSettings.jsx).
 export const MEETING_TABS = ["Meeting dates", "Video conferencing"];
 
-export const AMBER = { bg: "#FFF8EC", border: "#FFB853", icon: "#C77700", chipBg: "#FFF3E0", chipFg: "#9A5B00" };
+export const AMBER = { bg: "var(--warning-background)", border: "#FFB853", icon: "var(--warning-text)", chipBg: "var(--warning-background)", chipFg: "var(--warning-text)" };
 
 export function Chip({ bg, fg, children }) {
   return (
@@ -23,14 +23,14 @@ export function Chip({ bg, fg, children }) {
 }
 
 export function TypeChip({ children }) {
-  return <span className="text-[12px] px-2 py-0.5 rounded shrink-0" style={{ background: "#fff", color: "#444C54" }}>{children}</span>;
+  return <span className="text-[12px] px-2 py-0.5 rounded shrink-0" style={{ background: "var(--default-background)", color: "var(--default-text)" }}>{children}</span>;
 }
 
 export function Btn({ variant = "primary", children, className = "", ...props }) {
   const styles = {
     primary: { background: T.primary, border: `1px solid ${T.primary}`, color: "#fff" },
-    outline: { background: "#fff", border: `1px solid ${T.primary}`, color: T.primary },
-    secondary: { background: "#fff", border: `1px solid ${T.gray400}`, color: T.bodyText },
+    outline: { background: "var(--default-background)", border: `1px solid ${T.primary}`, color: T.primary },
+    secondary: { background: "var(--secondary-button-background)", border: `1px solid ${T.gray400}`, color: "var(--secondary-button-text)" },
   };
   return (
     <button
@@ -46,7 +46,10 @@ export function Btn({ variant = "primary", children, className = "", ...props })
 
 /* ------------------------------------------------------- sample agenda */
 
-const SYSTEM_COLUMNS = ["#", "Patient", "Discussion type", "Organisation", "Status", "Modified", "Publishing", "Treating clinician", "Referrer"];
+// Agenda column order: fixed system columns, with the configurable additional columns in the middle.
+const SYSTEM_BEFORE = ["#", "Patient", "Case type", "Organisation"];
+const SYSTEM_AFTER = ["Treating clinician", "Referrer", "Status", "Modified", "Publishing"];
+const SYSTEM_COLUMNS = [...SYSTEM_BEFORE, ...SYSTEM_AFTER];
 
 const PATIENTS = [
   {
@@ -67,15 +70,15 @@ const PATIENTS = [
 ];
 
 const TAG_STYLE = {
-  "Re-discussed": { bg: "#FCE8C8", fg: "#9A5B00" },
-  "Re-scheduled": { bg: "#EEDFF5", fg: "#7A3E94" },
+  "Re-discussed": { bg: "var(--warning-background)", fg: "var(--warning-text)" },
+  "Re-scheduled": { bg: "var(--rescheduled-background)", fg: "var(--rescheduled-text)" },
 };
 
 function SexIcon({ sex }) {
   const female = sex === "f";
   const c = female ? "#C74139" : T.primary;
   return (
-    <span className="w-7 h-7 rounded-full flex items-center justify-center shrink-0" style={{ background: "#EEF1F3" }} aria-label={female ? "Female" : "Male"} role="img">
+    <span className="w-7 h-7 rounded-full flex items-center justify-center shrink-0" style={{ background: "var(--subtle-background)" }} aria-label={female ? "Female" : "Male"} role="img">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
         {female ? (
           <><circle cx="12" cy="9" r="5" /><path d="M12 14v7M9 18h6" /></>
@@ -88,6 +91,7 @@ function SexIcon({ sex }) {
 }
 
 const cellBase = "px-3 py-2.5 whitespace-nowrap text-[14px]";
+const SAMPLE_TEXT = previewValue({ type: "Text" });
 
 function AgendaPreview({ columns, mode, setMode, highlight, removed, editing }) {
   const [collapsed, setCollapsed] = useState(new Set());
@@ -98,25 +102,25 @@ function AgendaPreview({ columns, mode, setMode, highlight, removed, editing }) 
     const isRemoved = removed.includes(k);
     const isNew = highlight.includes(k);
     return {
-      background: isRemoved ? "#F8E7E6" : "#E6F2F6",
-      color: isRemoved ? T.danger : "#00566E",
+      background: isRemoved ? "var(--danger-background)" : "var(--primary-10)",
+      color: isRemoved ? T.danger : "var(--primary-text)",
       textDecoration: isRemoved ? "line-through" : "none",
       outline: isNew ? `2px dashed ${T.primary}` : "none",
       outlineOffset: -2,
     };
   };
   const cellCfg = (k) => ({
-    background: removed.includes(k) ? "#FDF4F3" : "#F2FAFC",
+    background: removed.includes(k) ? "var(--danger-5)" : "var(--primary-5)",
     color: removed.includes(k) ? T.danger : T.bodyText,
     textDecoration: removed.includes(k) ? "line-through" : "none",
     outline: highlight.includes(k) ? `2px dashed ${T.primary}` : "none",
     outlineOffset: -2,
   });
 
-  const totalCols = (full ? 9 : 3) + extra.length;
+  const totalCols = (full ? SYSTEM_COLUMNS.length : 4) + extra.length;
 
   return (
-    <section className="bg-white rounded min-w-0" style={{ border: `1px solid ${T.cardBorder}` }}>
+    <section className="bg-[var(--default-background)] rounded min-w-0" style={{ border: `1px solid ${T.cardBorder}` }}>
       <div className="flex flex-wrap items-center justify-between gap-3 p-6">
         <div className="flex items-center gap-3">
           <h3 className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2]">Preview</h3>
@@ -131,8 +135,8 @@ function AgendaPreview({ columns, mode, setMode, highlight, removed, editing }) 
               onClick={() => setMode(m)}
               className="px-3 py-1.5 text-[14px]"
               style={{
-                background: mode === m ? "#E6F2F6" : "#fff",
-                color: mode === m ? "#00566E" : "#444C54",
+                background: mode === m ? "var(--primary-10)" : "var(--default-background)",
+                color: mode === m ? "var(--primary-text)" : "var(--default-text)",
                 fontWeight: mode === m ? 600 : 400,
                 borderLeft: i ? `1px solid ${T.gray400}` : "none",
               }}
@@ -157,15 +161,14 @@ function AgendaPreview({ columns, mode, setMode, highlight, removed, editing }) 
                 <th scope="col" className={`${cellBase} font-semibold w-10`}>#</th>
                 <th scope="col" className={`${cellBase} font-semibold`}>Patient</th>
                 {full ? (
-                  SYSTEM_COLUMNS.slice(2).map((c) => <th key={c} scope="col" className={`${cellBase} font-semibold`}>{c}</th>)
+                  SYSTEM_BEFORE.slice(2).map((c) => <th key={c} scope="col" className={`${cellBase} font-semibold`}>{c}</th>)
                 ) : (
-                  <th scope="col" className={`${cellBase} font-normal italic`} style={{ color: T.muted }}>+ 7 system columns</th>
+                  <th scope="col" className={`${cellBase} font-normal italic`} style={{ color: T.muted }}>+ {SYSTEM_BEFORE.length - 2} system columns</th>
                 )}
                 <AnimatePresence initial={false}>
                   {extra.map(({ key, field }) => (
                     <motion.th
                       key={key}
-                      layout="position"
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
@@ -177,6 +180,11 @@ function AgendaPreview({ columns, mode, setMode, highlight, removed, editing }) 
                     </motion.th>
                   ))}
                 </AnimatePresence>
+                {full ? (
+                  SYSTEM_AFTER.map((c) => <th key={c} scope="col" className={`${cellBase} font-semibold`}>{c}</th>)
+                ) : (
+                  <th scope="col" className={`${cellBase} font-normal italic`} style={{ color: T.muted }}>+ {SYSTEM_AFTER.length} system columns</th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -218,18 +226,21 @@ function AgendaPreview({ columns, mode, setMode, highlight, removed, editing }) 
                                   ))}
                                 </div>
                               </td>
-                              {[r.org, r.status, r.modified, r.publishing, r.clinician, r.referrer].map((v, j) => (
-                                <td key={j} className={cellBase}>{v}</td>
-                              ))}
+                              <td className={cellBase}>{SAMPLE_TEXT}</td>
                             </>
                           ) : (
-                            <td className={cellBase} style={{ color: T.gray400 }}>…</td>
+                            <td className={cellBase} style={{ color: T.muted }}>…</td>
                           )}
                           {extra.map(({ key }) => (
                             <td key={key} className={cellBase} style={cellCfg(key)}>
                               {previewValue(fieldByKey(key))}
                             </td>
                           ))}
+                          {full ? (
+                            [SAMPLE_TEXT, SAMPLE_TEXT, SAMPLE_TEXT, "dd/mm/yyyy", "—"].map((v, j) => <td key={j} className={cellBase}>{v}</td>)
+                          ) : (
+                            <td className={cellBase} style={{ color: T.muted }}>…</td>
+                          )}
                         </tr>
                       ))
                     : []),
@@ -255,11 +266,11 @@ export function EditRow({ k, n, isNew, onRemove, field, removed }) {
       value={k}
       dragListener={false}
       dragControls={controls}
-      whileDrag={{ boxShadow: "0 4px 12px rgba(0,37,50,.14)", borderColor: T.primary, background: "#F2FAFC", zIndex: 10 }}
+      whileDrag={{ boxShadow: "0 4px 12px rgba(0,37,50,.14)", borderColor: T.primary, background: "var(--primary-5)", zIndex: 10 }}
       className="relative flex items-center gap-1.5 py-1 pl-0.5 pr-1 rounded select-none"
       style={
         gone
-          ? { border: "1px solid #F8E7E6", background: "#F8E7E6", boxShadow: `inset 3px 0 0 ${T.danger}` }
+          ? { border: "1px solid var(--danger-background)", background: "var(--danger-background)", boxShadow: `inset 3px 0 0 ${T.danger}` }
           : { border: "1px solid transparent", background: T.light }
       }
     >
@@ -271,11 +282,11 @@ export function EditRow({ k, n, isNew, onRemove, field, removed }) {
       >
         <GripIcon />
       </button>
-      <span className="w-5 text-[12px] font-bold tabular-nums" style={{ color: gone ? T.danger : "#00566E" }}>{n}</span>
+      <span className="w-5 text-[12px] font-bold tabular-nums" style={{ color: gone ? T.danger : "var(--primary-text)" }}>{n}</span>
       <span className="flex-1 font-semibold text-[15px]" style={gone ? { textDecoration: "line-through", color: T.gray600 } : undefined}>{f.label}</span>
-      {isNew && <Chip bg="#E6F2F6" fg="#00566E">New</Chip>}
+      {isNew && <Chip bg="var(--primary-10)" fg="var(--primary-text)">New</Chip>}
       <TypeChip>{f.type}</TypeChip>
-      <button type="button" aria-label={`Remove ${f.label}`} onClick={() => onRemove(k)} className="w-9 h-9 flex items-center justify-center rounded hover:bg-white" style={{ color: T.gray600 }}>
+      <button type="button" aria-label={`Remove ${f.label}`} onClick={() => onRemove(k)} className="w-9 h-9 flex items-center justify-center rounded hover:bg-[var(--default-background)]" style={{ color: T.gray600 }}>
         <X size={16} />
       </button>
     </Reorder.Item>
@@ -292,10 +303,10 @@ export function FieldPicker({ available, onAdd, full, label = "Request form fiel
       initial={{ opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -4 }}
-      className="mt-1.5 bg-white rounded"
+      className="mt-1.5 bg-[var(--default-background)] rounded"
       style={{ border: `1px solid ${T.gray400}`, boxShadow: "0 6px 18px rgba(0,37,50,.12)" }}
     >
-      <div className="p-2.5" style={{ borderBottom: "1px solid #EEF1F3" }}>
+      <div className="p-2.5" style={{ borderBottom: "1px solid var(--subtle-background)" }}>
         <label htmlFor="field-search" className="block text-[12px] mb-1" style={{ color: T.muted }}>{label}</label>
         <div className="relative">
           <Search size={15} className="absolute left-2.5 top-1/2 -translate-y-1/2" color={T.muted} />
@@ -318,10 +329,10 @@ export function FieldPicker({ available, onAdd, full, label = "Request form fiel
               type="button"
               disabled={full}
               onClick={() => onAdd(f.key)}
-              className="w-full min-h-10 flex items-center gap-2.5 px-3 text-left text-[15px] hover:bg-[#F7F8FA] disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full min-h-10 flex items-center gap-2.5 px-3 text-left text-[15px] hover:bg-[var(--page-background)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className="flex-1">{f.label}</span>
-              {f.isNew && <Chip bg="#E6F2F6" fg="#00566E">New</Chip>}
+              {f.isNew && <Chip bg="var(--primary-10)" fg="var(--primary-text)">New</Chip>}
               <TypeChip>{f.type}</TypeChip>
             </button>
           </li>
@@ -329,10 +340,10 @@ export function FieldPicker({ available, onAdd, full, label = "Request form fiel
         {ok.length === 0 && <li className="px-3 py-2 text-[14px]" style={{ color: T.muted }}>No matching fields.</li>}
         {bad.length > 0 && (
           <>
-            <li className="px-3 pt-2 pb-1 mt-1 text-[11px] font-bold uppercase tracking-[0.08em]" style={{ color: T.muted, borderTop: "1px solid #EEF1F3" }}>Not supported</li>
+            <li className="px-3 pt-2 pb-1 mt-1 text-[11px] font-bold uppercase tracking-[0.08em]" style={{ color: T.muted, borderTop: "1px solid var(--subtle-background)" }}>Not supported</li>
             {bad.map((f) => (
               <li key={f.key}>
-                <button type="button" disabled className="w-full min-h-10 flex items-center gap-2.5 px-3 text-left text-[15px]" style={{ color: "#6B747C" }}>
+                <button type="button" disabled className="w-full min-h-10 flex items-center gap-2.5 px-3 text-left text-[15px]" style={{ color: "var(--muted-text)" }}>
                   <span className="flex-1">{f.label}</span>
                   <span className="text-[12px]">{f.unsupported}</span>
                 </button>
@@ -375,10 +386,10 @@ export function InfoTip({ label, children }) {
             exit={{ opacity: 0, y: 4 }}
             transition={{ duration: 0.12 }}
             className="absolute left-[-10px] bottom-[calc(100%+10px)] z-30 w-[300px] rounded px-3.5 py-3 text-[13px] leading-[1.5] text-white shadow-lg"
-            style={{ background: "#002532" }}
+            style={{ background: "var(--inverse-background)" }}
           >
             {children}
-            <span className="absolute left-[17px] -bottom-[5px] w-2.5 h-2.5 rotate-45" style={{ background: "#002532" }} />
+            <span className="absolute left-[17px] -bottom-[5px] w-2.5 h-2.5 rotate-45" style={{ background: "var(--inverse-background)" }} />
           </motion.span>
         )}
       </AnimatePresence>
@@ -388,23 +399,13 @@ export function InfoTip({ label, children }) {
 
 function SystemColumns() {
   return (
-    <details className="mt-5 pt-4" style={{ borderTop: "1px solid #EEF1F3" }}>
-      <summary className="cursor-pointer text-[14px]" style={{ color: "#444C54" }}>System columns · always shown (9)</summary>
-      <p className="mt-2 text-[13px]" style={{ color: T.muted }}>{SYSTEM_COLUMNS.join(", ")}</p>
+    <details className="mt-5 pt-4" style={{ borderTop: "1px solid var(--subtle-background)" }}>
+      <summary className="cursor-pointer text-[14px]" style={{ color: "var(--default-text)" }}>System columns · always shown ({SYSTEM_COLUMNS.length})</summary>
+      <p className="mt-2 text-[13px]" style={{ color: T.muted }}>{SYSTEM_BEFORE.join(", ")}, <em>additional columns</em>, {SYSTEM_AFTER.join(", ")}</p>
     </details>
   );
 }
 
-function Progress({ used, label }) {
-  return (
-    <div className="mt-4 flex items-center gap-2.5">
-      <div className="flex-1 h-1.5 rounded" style={{ background: "#E3E7EA" }}>
-        <motion.div className="h-1.5 rounded" style={{ background: T.primary }} initial={false} animate={{ width: `${(used / MAX_AGENDA_COLUMNS) * 100}%` }} />
-      </div>
-      <span className="text-[13px] whitespace-nowrap" style={{ color: "#444C54" }}>{label ?? `${used} of ${MAX_AGENDA_COLUMNS} additional columns`}</span>
-    </div>
-  );
-}
 
 export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview }) {
   const [editing, setEditing] = useState(false);
@@ -422,7 +423,7 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
   const columns = editing ? draft.filter((k) => !orphans.includes(k)) : agenda.columns.filter((k) => !orphans.includes(k));
   const added = editing ? draft.filter((k) => !agenda.columns.includes(k)) : [];
   const available = fields.filter((f) => !draft.includes(f.key));
-  const full = draft.length >= MAX_AGENDA_COLUMNS;
+  const full = false; // no maximum: add as many columns as needed
 
   const startEdit = (withPicker = false) => {
     setDraft(agenda.columns);
@@ -438,17 +439,15 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
   };
 
   const status = editing ? (
-    <Chip bg="#E6F2F6" fg="#00566E">Editing</Chip>
+    <Chip bg="var(--primary-10)" fg="var(--primary-text)">Editing</Chip>
   ) : review || orphans.length ? (
     <Chip bg={AMBER.chipBg} fg={AMBER.chipFg}>Needs review</Chip>
-  ) : agenda.columns.length ? (
-    <Chip bg="#E8F3E5" fg="#3E7A31">Up to date</Chip>
   ) : null;
 
   return (
     <div className="flex flex-col lg:flex-row gap-6 items-start">
       <section
-        className="bg-white rounded w-full lg:w-[440px] shrink-0"
+        className="bg-[var(--default-background)] rounded w-full lg:w-[440px] shrink-0"
         style={{ border: editing ? `2px solid ${T.primary}` : `1px solid ${T.cardBorder}`, margin: editing ? 0 : 1 }}
         aria-labelledby="cols-h"
       >
@@ -472,11 +471,9 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
             <div role="status" className="mt-4 flex gap-2.5 p-3 rounded" style={{ background: AMBER.bg, border: `1px solid ${AMBER.border}` }}>
               <AlertTriangle size={20} color={AMBER.icon} className="shrink-0 mt-0.5" />
               <div className="text-[14px] leading-[1.5]">
-                <p className="font-semibold">{orphans.length} column{orphans.length > 1 ? "s use fields" : " uses a field"} no longer on the request form</p>
-                <p className="mt-0.5">It's not in {agenda.builtOn}, so it's already hidden on the agenda.</p>
-                <Btn className="mt-2.5" onClick={removeOrphans}>
-                  Remove {orphans.length} removed field{orphans.length > 1 ? "s" : ""}
-                </Btn>
+                <p className="font-semibold">The request form has changed</p>
+                <p className="mt-0.5">Some fields are not available anymore.</p>
+                <Btn className="mt-2.5" onClick={removeOrphans}>Remove "not available" columns</Btn>
               </div>
             </div>
           )}
@@ -485,14 +482,9 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
             <div role="status" className="mt-4 flex gap-2.5 p-3 rounded" style={{ background: AMBER.bg, border: `1px solid ${AMBER.border}` }}>
               <AlertTriangle size={20} color={AMBER.icon} className="shrink-0 mt-0.5" />
               <div className="text-[14px] leading-[1.5]">
-                <p className="font-semibold">The request form is changing ({versionOf(review.from)} → {versionOf(review.to)})</p>
-                <p className="mt-0.5">
-                  {removedInReview.length} column{removedInReview.length > 1 ? "s use fields" : " uses a field"} that {versionOf(review.to)} removes.
-                  {" "}{versionOf(review.to)} goes live once this and every affected output form are reviewed.
-                </p>
-                <Btn className="mt-2.5" onClick={() => onConfirmReview()}>
-                  Remove {removedInReview.length} column{removedInReview.length > 1 ? "s" : ""} and confirm
-                </Btn>
+                <p className="font-semibold">The request form has changed</p>
+                <p className="mt-0.5">Some fields are not available anymore.</p>
+                <Btn className="mt-2.5" onClick={() => onConfirmReview(agenda.columns.filter((k) => !orphans.includes(k)))}>Remove "not available" columns</Btn>
               </div>
             </div>
           )}
@@ -501,23 +493,15 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
             <div className="mt-5 px-4 py-6 rounded text-center" style={{ border: `1px dashed ${T.gray400}` }}>
               <p className="font-semibold">No additional columns yet</p>
               <p className="mt-1 mb-3.5 text-[14px]" style={{ color: T.muted }}>
-                The agenda shows the system columns only. Add up to {MAX_AGENDA_COLUMNS} fields from the request form.
+                The agenda shows the system columns only. Add any fields from the request form.
               </p>
               <Btn onClick={() => startEdit(true)}><Plus size={16} /> Add column</Btn>
             </div>
           ) : (
             <>
               {!editing && (
-                <p className="mt-3.5 text-[14px]">Extra columns shown on the MDT meeting agenda, after the system columns.</p>
+                <p className="mt-3.5 text-[14px]">Extra columns shown on the MDT meeting agenda, between Organisation and Treating clinician.</p>
               )}
-              <Progress
-                used={editing ? draft.filter((k) => !fieldByKey(k)?.retired && !removedInReview.includes(k)).length : agenda.columns.length - removedInReview.length - orphans.length}
-                label={
-                  !editing && (removedInReview.length || orphans.length)
-                    ? `${agenda.columns.length - removedInReview.length - orphans.length} of ${MAX_AGENDA_COLUMNS} in use · ${removedInReview.length + orphans.length} removed`
-                    : undefined
-                }
-              />
 
               {editing ? (
                 <Reorder.Group axis="y" values={draft} onReorder={setDraft} className="mt-3.5 flex flex-col gap-1.5">
@@ -540,7 +524,7 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
                           className="flex items-center gap-2.5 px-3 py-2.5 rounded"
                           style={
                             gone
-                              ? { border: "1px solid #F8E7E6", background: "#F8E7E6", boxShadow: `inset 3px 0 0 ${T.danger}` }
+                              ? { border: "1px solid var(--danger-background)", background: "var(--danger-background)", boxShadow: `inset 3px 0 0 ${T.danger}` }
                               : { border: "1px solid transparent", background: T.light }
                           }
                         >
@@ -548,24 +532,24 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
                             <InfoTip label={`Why ${f.label} is marked as removed`}>
                               {inReview ? (
                                 <>
-                                  <span className="block font-semibold mb-1">Field removed in {review.to}</span>
-                                  The new version of the request form no longer contains this field. Once the change goes live, this column can't be shown on the agenda.
-                                  <span className="block mt-2" style={{ color: "#B9D3DC" }}>
-                                    To delete it, use <strong className="text-white">Remove {removedInReview.length} column{removedInReview.length > 1 ? "s" : ""} and confirm</strong> above.
+                                  <span className="block font-semibold mb-1">Not available</span>
+                                  The request form has changed and no longer contains this field, so this column can't be shown on the agenda.
+                                  <span className="block mt-2" style={{ color: "rgba(255,255,255,0.72)" }}>
+                                    To delete it, use <strong className="text-white">Remove "not available" columns</strong> above.
                                   </span>
                                 </>
                               ) : (
                                 <>
-                                  <span className="block font-semibold mb-1">Field no longer on the request form</span>
-                                  The request form has been updated and no longer contains this field, so this column is hidden on the agenda.
-                                  <span className="block mt-2" style={{ color: "#B9D3DC" }}>
-                                    To delete it, use <strong className="text-white">Remove {orphans.length} removed field{orphans.length > 1 ? "s" : ""}</strong> above, or click <strong className="text-white">Edit</strong> and remove it with ×.
+                                  <span className="block font-semibold mb-1">Not available</span>
+                                  The request form has changed and no longer contains this field, so this column is hidden on the agenda.
+                                  <span className="block mt-2" style={{ color: "rgba(255,255,255,0.72)" }}>
+                                    To delete it, use <strong className="text-white">Remove "not available" columns</strong> above, or click <strong className="text-white">Edit</strong> and remove it with ×.
                                   </span>
                                 </>
                               )}
                             </InfoTip>
                           ) : (
-                            <span className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[12px] font-bold" style={{ background: "#E6F2F6", color: "#00566E" }}>{n}</span>
+                            <span className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[12px] font-bold" style={{ background: "var(--primary-10)", color: "var(--primary-text)" }}>{n}</span>
                           )}
                           <span className="flex-1 font-semibold" style={{ textDecoration: gone ? "line-through" : "none", color: gone ? T.gray600 : T.bodyText }}>{f.label}</span>
                           <TypeChip>{f.type}</TypeChip>
@@ -586,7 +570,7 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
                     className="mt-3 w-full min-h-10 inline-flex items-center justify-center gap-1.5 rounded font-semibold text-[15px] disabled:opacity-40 disabled:cursor-not-allowed"
                     style={{ border: `1px dashed ${T.primary}`, color: T.primary }}
                   >
-                    <Plus size={16} /> {full ? `Maximum of ${MAX_AGENDA_COLUMNS} columns reached` : "Add column"}
+                    <Plus size={16} /> Add column
                   </button>
                   <AnimatePresence>
                     {picker && !full && (
@@ -606,7 +590,7 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
         </div>
 
         {editing && (
-          <div className="flex justify-end gap-2.5 px-6 py-4 rounded-b" style={{ borderTop: `1px solid ${T.border}`, background: "#FAFBFC" }}>
+          <div className="flex justify-end gap-2.5 px-6 py-4 rounded-b" style={{ borderTop: `1px solid ${T.border}`, background: "var(--page-background)" }}>
             <Btn variant="secondary" onClick={() => { setEditing(false); setPicker(false); }}>Cancel</Btn>
             <Btn onClick={save}>Save columns</Btn>
           </div>
@@ -638,12 +622,12 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
 
 function Placeholder({ icon: Icon, title, text }) {
   return (
-    <section className="bg-white rounded max-w-[720px]" style={{ border: `1px solid ${T.cardBorder}` }}>
+    <section className="bg-[var(--default-background)] rounded max-w-[720px]" style={{ border: `1px solid ${T.cardBorder}` }}>
       <div className="p-6">
         <h3 className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2]">{title}</h3>
       </div>
       <div className="px-6 pb-10 pt-4 flex flex-col items-center text-center gap-3">
-        <span className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "#E6F2F6" }}>
+        <span className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "var(--primary-10)" }}>
           <Icon size={24} color={T.primary} />
         </span>
         <p className="text-[15px] font-semibold">Not part of this prototype yet</p>

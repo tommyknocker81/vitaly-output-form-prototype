@@ -7,7 +7,7 @@ import { MAP_TYPES, mapFieldByKey, mapFieldsFor, mappingIssue, versionOf, FORM_D
 
 // Forms › Report form pre-population (requirement 2 – Request > Report field mapping).
 
-const AMBER = { bg: "#FFF8EC", border: "#FFB853", icon: "#C77700", chipBg: "#FFF3E0", chipFg: "#9A5B00" };
+const AMBER = { bg: "var(--warning-background)", border: "#FFB853", icon: "var(--warning-text)", chipBg: "var(--warning-background)", chipFg: "var(--warning-text)" };
 
 function Chip({ bg, fg, children }) {
   return (
@@ -20,7 +20,7 @@ function Chip({ bg, fg, children }) {
 // White on the grey mapping rows; light grey inside the white dropdown.
 function TypeChip({ type, muted, onWhite }) {
   return (
-    <span className="text-[12px] px-2 py-0.5 rounded shrink-0 whitespace-nowrap" style={{ background: onWhite ? "#EEF1F3" : "#fff", color: muted ? "#6B747C" : "#444C54" }}>
+    <span className="text-[12px] px-2 py-0.5 rounded shrink-0 whitespace-nowrap" style={{ background: onWhite ? "var(--subtle-background)" : "var(--default-background)", color: muted ? "var(--muted-text)" : "var(--default-text)" }}>
       {MAP_TYPES[type].label}
     </span>
   );
@@ -29,8 +29,8 @@ function TypeChip({ type, muted, onWhite }) {
 function Btn({ variant = "primary", children, className = "", ...props }) {
   const styles = {
     primary: { background: T.primary, border: `1px solid ${T.primary}`, color: "#fff" },
-    outline: { background: "#fff", border: `1px solid ${T.primary}`, color: T.primary },
-    secondary: { background: "#fff", border: `1px solid ${T.gray400}`, color: T.bodyText },
+    outline: { background: "var(--default-background)", border: `1px solid ${T.primary}`, color: T.primary },
+    secondary: { background: "var(--secondary-button-background)", border: `1px solid ${T.gray400}`, color: "var(--secondary-button-text)" },
   };
   return (
     <button
@@ -45,7 +45,7 @@ function Btn({ variant = "primary", children, className = "", ...props }) {
 }
 
 const rowOk = { border: "1px solid transparent", background: T.light };
-const rowGone = { border: "1px solid #F8E7E6", background: "#F8E7E6", boxShadow: `inset 3px 0 0 ${T.danger}` };
+const rowGone = { border: "1px solid var(--danger-background)", background: "var(--danger-background)", boxShadow: `inset 3px 0 0 ${T.danger}` };
 
 // One side of a mapping in read-only mode.
 function FieldBox({ fieldKey, removedIn, formName }) {
@@ -56,7 +56,7 @@ function FieldBox({ fieldKey, removedIn, formName }) {
         <InfoTip label={`Why ${f.label} is marked as removed`}>
           <span className="block font-semibold mb-1">Field removed in {removedIn}</span>
           The new version of the {formName} no longer contains this field, so this mapping is skipped when the report is pre-filled.
-          <span className="block mt-2" style={{ color: "#B9D3DC" }}>
+          <span className="block mt-2" style={{ color: "rgba(255,255,255,0.72)" }}>
             To delete it, use <strong className="text-white">Remove mappings and confirm</strong> above.
           </span>
         </InfoTip>
@@ -145,7 +145,7 @@ function FieldSelect({ label, value, fields, used, matchType, onChange, invalid 
         aria-controls={listId}
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onKey}
-        className="w-full h-10 flex items-center gap-2 pl-3 pr-2.5 rounded bg-white text-left focus:outline-none focus-visible:ring-2"
+        className="w-full h-10 flex items-center gap-2 pl-3 pr-2.5 rounded bg-[var(--default-background)] text-left focus:outline-none focus-visible:ring-2"
         style={{
           border: `1px solid ${invalid ? T.danger : open ? T.primary : T.gray400}`,
           "--tw-ring-color": "rgba(0,128,163,0.25)",
@@ -169,7 +169,7 @@ function FieldSelect({ label, value, fields, used, matchType, onChange, invalid 
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.12 }}
-            className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 bg-white rounded py-1 max-h-[280px] overflow-y-auto"
+            className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 bg-[var(--default-background)] rounded py-1 max-h-[280px] overflow-y-auto"
             style={{ border: `1px solid ${T.gray400}`, boxShadow: "0 6px 18px rgba(0,37,50,.12)" }}
           >
             {options.map((o, i) => {
@@ -183,7 +183,7 @@ function FieldSelect({ label, value, fields, used, matchType, onChange, invalid 
                     </div>
                   )}
                   {o.group && options[i - 1]?.group !== o.group && (
-                    <div className="px-3 pt-2 pb-1 mt-1 text-[11px] font-bold uppercase tracking-[0.08em]" style={{ color: T.muted, borderTop: i ? "1px solid #EEF1F3" : "none" }}>
+                    <div className="px-3 pt-2 pb-1 mt-1 text-[11px] font-bold uppercase tracking-[0.08em]" style={{ color: T.muted, borderTop: i ? "1px solid var(--subtle-background)" : "none" }}>
                       {o.group}
                     </div>
                   )}
@@ -197,8 +197,8 @@ function FieldSelect({ label, value, fields, used, matchType, onChange, invalid 
                     onClick={() => pick(o)}
                     className="w-full min-h-10 flex items-center gap-2.5 px-3 text-left text-[15px]"
                     style={{
-                      background: i === active && !o.disabled ? "#F2FAFC" : "transparent",
-                      color: o.disabled ? "#6B747C" : T.bodyText,
+                      background: i === active && !o.disabled ? "var(--primary-5)" : "transparent",
+                      color: o.disabled ? "var(--muted-text)" : T.bodyText,
                       cursor: o.disabled ? "not-allowed" : "pointer",
                       fontWeight: isSel ? 600 : 400,
                     }}
@@ -255,18 +255,18 @@ export default function Prepopulation({ prepop, setPrepop, onConfirmReview }) {
   const update = (id, patch) => setDraft((d) => d.map((m) => (m.id === id ? { ...m, ...patch } : m)));
 
   const status = editing ? (
-    <Chip bg="#E6F2F6" fg="#00566E">Editing</Chip>
+    <Chip bg="var(--primary-10)" fg="var(--primary-text)">Editing</Chip>
   ) : reviews.length ? (
     <Chip bg={AMBER.chipBg} fg={AMBER.chipFg}>Needs review</Chip>
   ) : prepop.mappings.length ? (
-    <Chip bg="#E8F3E5" fg="#3E7A31">Up to date</Chip>
+    <Chip bg="var(--success-background)" fg="var(--success-text)">Up to date</Chip>
   ) : (
-    <Chip bg="#EEF1F3" fg="#444C54">Not set up</Chip>
+    <Chip bg="var(--subtle-background)" fg="var(--default-text)">Not set up</Chip>
   );
 
   return (
     <section
-      className="bg-white rounded max-w-[960px]"
+      className="bg-[var(--default-background)] rounded max-w-[960px]"
       style={{ border: editing ? `2px solid ${T.primary}` : `1px solid ${T.cardBorder}`, margin: editing ? 0 : 1 }}
       aria-labelledby="prepop-h"
     >
@@ -312,8 +312,8 @@ export default function Prepopulation({ prepop, setPrepop, onConfirmReview }) {
         )}
 
         {!editing && prepop.mappings.length === 0 ? (
-          <div className="mt-5 px-6 py-10 rounded flex flex-col items-center text-center" style={{ border: `1px dashed ${T.gray400}`, background: "#FAFBFC" }}>
-            <span className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "#E6F2F6" }}>
+          <div className="mt-5 px-6 py-10 rounded flex flex-col items-center text-center" style={{ border: `1px dashed ${T.gray400}`, background: "var(--page-background)" }}>
+            <span className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "var(--primary-10)" }}>
               <ArrowRightLeft size={22} color={T.primary} />
             </span>
             <p className="mt-3 text-[16px] font-semibold">No pre-population set up yet</p>
@@ -365,7 +365,7 @@ export default function Prepopulation({ prepop, setPrepop, onConfirmReview }) {
                           type="button"
                           aria-label={`Remove mapping ${i + 1}`}
                           onClick={() => setDraft((d) => d.filter((x) => x.id !== m.id))}
-                          className="w-9 h-9 flex items-center justify-center rounded hover:bg-white shrink-0"
+                          className="w-9 h-9 flex items-center justify-center rounded hover:bg-[var(--default-background)] shrink-0"
                           style={{ color: T.gray600 }}
                         >
                           <X size={16} />
@@ -421,7 +421,7 @@ export default function Prepopulation({ prepop, setPrepop, onConfirmReview }) {
       </div>
 
       {editing && (
-        <div className="flex items-center justify-end gap-2.5 px-6 py-4 rounded-b flex-wrap" style={{ borderTop: `1px solid ${T.border}`, background: "#FAFBFC" }}>
+        <div className="flex items-center justify-end gap-2.5 px-6 py-4 rounded-b flex-wrap" style={{ borderTop: `1px solid ${T.border}`, background: "var(--page-background)" }}>
           <span className="mr-auto text-[13px]" style={{ color: errorCount ? T.danger : T.muted }} role="status">
             {errorCount
               ? `Fix ${errorCount} type mismatch${errorCount > 1 ? "es" : ""} to save.`

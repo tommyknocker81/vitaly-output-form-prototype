@@ -125,7 +125,7 @@ export const REQUEST_COLUMN_FIELDS = [
   { key: "case.referral_source", label: "Referral source", type: "Choice", retired: true },
 ];
 
-export const MAX_AGENDA_COLUMNS = 9;
+
 
 // Column-eligible fields of a request form version.
 export function columnFieldsFor(version) {

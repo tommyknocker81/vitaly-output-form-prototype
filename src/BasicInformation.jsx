@@ -53,7 +53,7 @@ const ORG_DIRECTORY = ["UMC Utrecht", "St. Antonius Ziekenhuis", "Meander Medisc
 
 function Card({ title, action, children, className = "" }) {
   return (
-    <section className={`bg-white rounded ${className}`} style={{ border: `1px solid ${T.cardBorder}` }}>
+    <section className={`bg-[var(--default-background)] rounded ${className}`} style={{ border: `1px solid ${T.cardBorder}` }}>
       <div className="flex items-center justify-between p-6">
         <h3 className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2]" style={{ color: T.bodyText }}>{title}</h3>
         {action}
@@ -84,9 +84,9 @@ function Radio({ checked, label, onChange }) {
       <input type="radio" className="sr-only" checked={checked} onChange={onChange} />
       <span
         className="w-4 h-4 rounded-full flex items-center justify-center transition-colors"
-        style={{ background: checked ? T.primary : "#fff", border: checked ? "none" : "1px solid rgba(0,0,0,0.25)" }}
+        style={{ background: checked ? T.primary : "var(--default-background)", border: checked ? "none" : "1px solid var(--control-border)" }}
       >
-        {checked && <span className="w-2 h-2 rounded-full bg-white" />}
+        {checked && <span className="w-2 h-2 rounded-full bg-[var(--default-background)]" />}
       </span>
       {label}
     </label>
@@ -99,7 +99,7 @@ function Checkbox({ checked, label, onChange }) {
       <input type="checkbox" className="sr-only" checked={checked} onChange={onChange} />
       <span
         className="w-4 h-4 rounded-[3px] flex items-center justify-center transition-colors"
-        style={{ background: checked ? T.primary : "#fff", border: checked ? `1px solid ${T.primary}` : "1px solid rgba(0,0,0,0.25)" }}
+        style={{ background: checked ? T.primary : "var(--default-background)", border: checked ? `1px solid ${T.primary}` : "1px solid var(--control-border)" }}
       >
         {checked && (
           <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" strokeWidth="1.6" /></svg>
@@ -116,7 +116,7 @@ const inputStyle = { border: `1px solid ${T.gray400}`, color: T.bodyText, "--tw-
 function Button({ variant = "primary", children, ...props }) {
   const styles = {
     primary: { background: T.primary, border: `1px solid ${T.primary}`, color: "#fff" },
-    secondary: { background: "#fff", border: `1px solid ${T.gray400}`, color: T.bodyText },
+    secondary: { background: "var(--secondary-button-background)", border: `1px solid ${T.gray400}`, color: "var(--secondary-button-text)" },
     danger: { background: T.danger, border: `1px solid ${T.danger}`, color: "#fff" },
     success: { background: "#62A752", border: "1px solid #62A752", color: "#fff" },
   };
@@ -216,7 +216,7 @@ function RescheduleReasons({ setKey, editing, areaChanged }) {
           </motion.div>
         )}
       </AnimatePresence>
-      <div className="mt-3 flex gap-2 items-start rounded px-3 py-2 text-[14px] leading-5" style={{ background: "#E8F0F3", color: T.bodyText }}>
+      <div className="mt-3 flex gap-2 items-start rounded px-3 py-2 text-[14px] leading-5" style={{ background: "var(--primary-10)", color: T.bodyText }}>
         <Info size={16} className="shrink-0 mt-0.5" style={{ color: T.primary }} />
         <span>
           {areaChanged
@@ -272,7 +272,7 @@ function FormPicker({ source, state, outputForms, agenda, prepop, pastMdt, onPic
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.15 }}
-              className="absolute left-6 top-7 z-20 min-w-[280px] bg-white rounded py-1 shadow-lg"
+              className="absolute left-6 top-7 z-20 min-w-[280px] bg-[var(--default-background)] rounded py-1 shadow-lg"
               style={{ border: `1px solid ${T.border}` }}
             >
               {versions.map((v, i) => {
@@ -284,7 +284,7 @@ function FormPicker({ source, state, outputForms, agenda, prepop, pastMdt, onPic
                       type="button"
                       disabled={current || older}
                       onClick={() => { onPick(v); setOpen(false); }}
-                      className="w-full text-left px-3 py-1.5 text-[15px] hover:bg-[#F7F8FA] disabled:hover:bg-transparent disabled:cursor-default flex items-center justify-between gap-4"
+                      className="w-full text-left px-3 py-1.5 text-[15px] hover:bg-[var(--page-background)] disabled:hover:bg-transparent disabled:cursor-default flex items-center justify-between gap-4"
                       style={{ color: older ? T.gray600 : T.bodyText, fontWeight: current ? 600 : 400 }}
                     >
                       {v}
@@ -307,7 +307,7 @@ function FormPicker({ source, state, outputForms, agenda, prepop, pastMdt, onPic
             exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden"
           >
-            <div className="mt-2 rounded px-3 py-2 text-[14px] leading-[1.5]" style={{ background: "#FFF8EC", border: "1px solid #FFB853", color: T.bodyText }}>
+            <div className="mt-2 rounded px-3 py-2 text-[14px] leading-[1.5]" style={{ background: "var(--warning-background)", border: "1px solid #FFB853", color: T.bodyText }}>
               <div>
                 <strong>{state.pending}</strong> is waiting for review –{" "}
                 {totalAffected - inReview.length} of {totalAffected} affected item{totalAffected > 1 ? "s" : ""} reviewed.
@@ -332,7 +332,7 @@ function FormPicker({ source, state, outputForms, agenda, prepop, pastMdt, onPic
 const KIND = {
   added: { sign: "+", fg: T.primary, text: "added, hidden by default" },
   removed: { sign: "−", fg: T.danger, text: "removed" },
-  changed: { sign: "~", fg: "#9A5B00", text: "changed" },
+  changed: { sign: "~", fg: "var(--warning-text)", text: "changed" },
 };
 
 // Shown before a source form version change is started.
@@ -377,7 +377,7 @@ function ImpactDialog({ change, sourceForms, outputForms, agenda, prepop, pastMd
         initial={{ y: 12, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 12, opacity: 0 }}
-        className="bg-white rounded w-full max-w-[640px] max-h-[calc(100vh-48px)] overflow-y-auto shadow-xl"
+        className="bg-[var(--default-background)] rounded w-full max-w-[640px] max-h-[calc(100vh-48px)] overflow-y-auto shadow-xl"
       >
         <div className="p-6" style={{ borderBottom: `1px solid ${T.border}` }}>
           <h3 id="impact-title" className="text-[20px] font-semibold leading-[1.2]" style={{ color: T.bodyText }}>
@@ -421,7 +421,7 @@ function ImpactDialog({ change, sourceForms, outputForms, agenda, prepop, pastMd
                     )}
                   </div>
                   {items.length ? (
-                    <span className="text-[13px] font-semibold px-2 py-0.5 rounded-full shrink-0" style={{ background: "#FFF3E0", color: "#9A5B00" }}>
+                    <span className="text-[13px] font-semibold px-2 py-0.5 rounded-full shrink-0" style={{ background: "var(--warning-background)", color: "var(--warning-text)" }}>
                       {items.length} change{items.length > 1 ? "s" : ""}
                     </span>
                   ) : (
@@ -513,7 +513,7 @@ function OrganisationsCard({ orgs, onAdd, onRemove }) {
                   key={o}
                   type="button"
                   onClick={() => { onAdd(o); setAdding(false); }}
-                  className="px-3 py-1 rounded-full text-[14px] transition-colors hover:bg-[#E6F2F6]"
+                  className="px-3 py-1 rounded-full text-[14px] transition-colors hover:bg-[var(--primary-10)]"
                   style={{ border: `1px solid ${T.primary}`, color: T.primary }}
                 >
                   + {o}
@@ -538,7 +538,7 @@ function OrganisationsCard({ orgs, onAdd, onRemove }) {
             >
               <div className="flex items-start gap-3 py-2" style={{ borderTop: i ? `1px solid ${T.border}` : "none" }}>
                 <img src={usersIcon} alt="" className="w-6 h-6" />
-                <span className="flex-1 text-[15px] font-semibold leading-6" style={{ color: "#000" }}>{o}</span>
+                <span className="flex-1 text-[15px] font-semibold leading-6" style={{ color: "var(--strong-text)" }}>{o}</span>
                 <IconButton src={removeIcon} label={`Remove ${o}`} onClick={() => onRemove(o)} />
               </div>
             </motion.li>
@@ -583,7 +583,7 @@ function RequestSubmissionCard({ orgs, mode, setMode, selected, setSelected }) {
               {picked.length === 0 && (
                 <div className="flex flex-col items-center gap-3 pt-10 pb-6 text-center">
                   <img src={usersIcon} alt="" className="w-6 h-6" />
-                  <p className="text-[15px]" style={{ color: "#000" }}>
+                  <p className="text-[15px]" style={{ color: "var(--strong-text)" }}>
                     No organisation will be able to submit requests until at least one is added.
                   </p>
                 </div>
@@ -599,14 +599,14 @@ function RequestSubmissionCard({ orgs, mode, setMode, selected, setSelected }) {
 function ActivationCard({ active, setActive }) {
   const [confirming, setConfirming] = useState(false);
   return (
-    <section className="bg-white rounded w-full lg:w-[518px] shrink-0" style={{ border: `1px solid ${T.cardBorder}` }}>
+    <section className="bg-[var(--default-background)] rounded w-full lg:w-[518px] shrink-0" style={{ border: `1px solid ${T.cardBorder}` }}>
       <div className="flex items-center justify-between p-6">
         <h3 className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2]" style={{ color: T.bodyText }}>
           MDT ({active ? "Activate" : "Inactive"})
         </h3>
         <span
           className="text-[13px] font-semibold px-2 py-0.5 rounded-full"
-          style={active ? { background: "#E8F3E5", color: "#3E7A31" } : { background: "#F8E7E6", color: T.danger }}
+          style={active ? { background: "var(--success-background)", color: "var(--success-text)" } : { background: "var(--danger-background)", color: T.danger }}
         >
           {active ? "Active" : "Deactivated"}
         </span>

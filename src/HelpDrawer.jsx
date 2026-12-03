@@ -68,7 +68,7 @@ function Story({ s }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-[#F7F8FA]"
+        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-[var(--page-background)]"
       >
         <span className="text-[15px] font-semibold">{s.title}</span>
         <motion.span initial={false} animate={{ rotate: open ? 180 : 0 }} className="flex shrink-0">
@@ -85,7 +85,7 @@ function Story({ s }) {
             className="overflow-hidden"
           >
             <div className="px-3 pb-3 text-[14px] leading-[1.5]">
-              <p className="italic" style={{ color: "#444C54" }}>{s.story}</p>
+              <p className="italic" style={{ color: "var(--default-text)" }}>{s.story}</p>
               <p className="mt-2.5 text-[12px] font-bold uppercase tracking-[0.06em]" style={{ color: T.muted }}>Acceptance criteria</p>
               <ul className="mt-1 flex flex-col gap-1.5">
                 {s.ac.map((a) => (
@@ -223,7 +223,7 @@ export default function HelpDrawer({ page }) {
               role="dialog"
               aria-modal="true"
               aria-labelledby="help-title"
-              className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-[520px] bg-white flex flex-col shadow-2xl"
+              className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-[520px] bg-[var(--default-background)] flex flex-col shadow-2xl"
               style={{ fontFamily: T.fontFamily, color: T.bodyText }}
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
@@ -241,7 +241,7 @@ export default function HelpDrawer({ page }) {
                   type="button"
                   onClick={close}
                   aria-label="Close documentation"
-                  className="w-10 h-10 rounded flex items-center justify-center hover:bg-[#F7F8FA] shrink-0"
+                  className="w-10 h-10 rounded flex items-center justify-center hover:bg-[var(--page-background)] shrink-0"
                 >
                   <X size={20} color={T.gray600} />
                 </button>
@@ -249,13 +249,13 @@ export default function HelpDrawer({ page }) {
               <div className="flex-1 overflow-y-auto px-6 py-6">
                 <DocBody doc={doc} />
               </div>
-              <footer className="px-6 py-4" style={{ borderTop: `1px solid ${T.border}`, background: "#FAFBFC" }}>
+              <footer className="px-6 py-4" style={{ borderTop: `1px solid ${T.border}`, background: "var(--page-background)" }}>
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={async () => setCopied((await copyText(docAsText(doc))) ? "ok" : "fail")}
-                    className="inline-flex items-center gap-1.5 px-[13px] py-[7px] rounded text-[15px] font-semibold hover:bg-[#F2FAFC]"
-                    style={{ border: `1px solid ${T.primary}`, color: T.primary, background: "#fff" }}
+                    className="inline-flex items-center gap-1.5 px-[13px] py-[7px] rounded text-[15px] font-semibold hover:bg-[var(--primary-5)]"
+                    style={{ border: `1px solid ${T.primary}`, color: T.primary, background: "var(--default-background)" }}
                   >
                     {copied === "ok" ? <Check size={16} /> : <Copy size={16} />}
                     {copied === "ok" ? "Copied" : "Copy as text"}

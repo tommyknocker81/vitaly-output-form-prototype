@@ -175,7 +175,7 @@ export const PAGE_DOCS = {
     path: "Care unit manager › Other settings › Agenda columns",
     fullDoc: "https://claude.ai/artifact/1eFEFkuYPFyh3f9UQF4XX5",
     overview: [
-      "Care unit admins choose up to 9 request-form fields to show as extra columns on the MDT meeting agenda, after the fixed system columns.",
+      "Care unit admins choose request-form fields to show as extra columns on the MDT meeting agenda, in the middle of the fixed system columns (after Organisation, before Treating clinician).",
       "**Who:** the care unit admin configures; clinicians and MDT members see the result on the meeting agenda.",
       "**Why:** each care unit sees the case details that matter to its meeting (e.g. organ type, urgency) without opening every case.",
     ],
@@ -184,15 +184,15 @@ export const PAGE_DOCS = {
       out: "Past MDTs fields (own page), the meeting agenda page itself, column widths, sorting and filtering on the agenda.",
     },
     rules: [
-      ["System columns", "9 fixed columns, always first, not configurable: #, Patient, Discussion type, Organisation, Status, Modified, Publishing, Treating clinician, Referrer."],
-      ["Additional columns", "0–9 columns per care unit, in a set order, shown after the system columns."],
+      ["System columns", "9 fixed columns, not movable or configurable. Before: #, Patient, Case type, Organisation. After: Treating clinician, Referrer, Status, Modified, Publishing."],
+      ["Additional columns", "Any number per care unit (no maximum), in a set order, shown between Organisation and Treating clinician."],
       ["Source of fields", "Only fields of the care unit's active request form questionnaire."],
       ["Eligible types", "Choice, String, Date, Numeric, Check-box. Text area is listed as \"Not supported – too long for a column\"."],
       ["Field identity", "A column links to the field's stable key, not its label. A label change updates the column name."],
       ["Removed field", "A column whose field is no longer on the active request form is hidden on the agenda and flagged until removed."],
       ["Version review", "Agenda columns are an affected item in the request form version review, like output forms. The new version goes live only after all affected items are reviewed."],
       ["Missing value", "A case with no value for a column shows \"—\"."],
-      ["Preview data", "The preview never shows realistic clinical data. Field values are lorem ipsum, one placeholder per field type: Text reads \"Eiusmod magna dolores\", Text area a fixed paragraph, other types their own three words. Patient shows as LAST NAME, first name · ID xxxxxxx · dd/mm/yyyy."],
+      ["Preview data", "The preview never shows realistic clinical data. Field values are lorem ipsum, every column shows the same \"Eiusmod magna dolores\" (system columns included); dates show dd/mm/yyyy and a Text area a fixed paragraph. Patient shows as LAST NAME, first name · ID xxxxxxx · dd/mm/yyyy."],
       ["Attention dot", "The amber dot on a tab shows only while something critical is on it (a field removed by a form change, or a column whose field is gone). Removing those items, with the confirm button or by hand in edit mode, clears the dot."],
     ],
     epics: [
@@ -212,8 +212,7 @@ export const PAGE_DOCS = {
             title: "1.2 See the configured columns",
             story: "As a care unit admin, I want to see which extra columns the agenda shows, so that I know what clinicians see.",
             ac: [
-              "**Then** the card AGENDA COLUMNS shows the status \"Up to date\" and \"Fields from <active request form>\".",
-              "**Then** a progress bar reads \"<n> of 9 additional columns\".",
+              "**Then** the card AGENDA COLUMNS shows no status tag (a tag only appears when something needs attention) and \"Fields from <active request form>\".",
               "**Then** each column is a row with its number, field label and type tag, plus an Edit button on the card.",
             ],
           },
@@ -237,7 +236,7 @@ export const PAGE_DOCS = {
               "**When** I click Edit, **then** the card gets a primary border, the status reads \"Editing\" and the subtitle adds \"· drag to reorder\".",
               "**Then** Cancel and Save columns appear; the preview header shows \"Unsaved changes\".",
               "**When** I click Cancel, **then** all draft changes are discarded.",
-              "**When** I click Save columns, **then** the draft becomes the configuration and the status is \"Up to date\".",
+              "**When** I click Save columns, **then** the draft becomes the configuration and the card shows no status tag.",
             ],
           },
           {
@@ -248,7 +247,7 @@ export const PAGE_DOCS = {
               "**When** I search, **then** the list filters by label; with no match it shows \"No matching fields.\"",
               "**Then** Text area fields sit in a disabled \"Not supported\" group with the reason.",
               "**When** I pick a field, **then** it is added at the end with a \"New\" tag and is outlined in the preview.",
-              "**Given** 9 columns, **then** the button reads \"Maximum of 9 columns reached\" and is disabled.",
+              "**Then** there is no maximum: Add column stays available while fields are left to add.",
             ],
           },
           {
@@ -279,7 +278,7 @@ export const PAGE_DOCS = {
             ac: [
               "**Then** a PREVIEW card shows the agenda with sample cases, grouped by hospital; groups collapse and expand.",
               "**Then** each row shows the number and patient cell (sex icon, NAME, ID, date of birth).",
-              "**Then** additional columns follow the system columns with highlighted header and cells; empty values show \"—\".",
+              "**Then** additional columns sit between Organisation and Treating clinician with highlighted header and cells; empty values show \"—\".",
             ],
           },
           {
@@ -287,8 +286,8 @@ export const PAGE_DOCS = {
             story: "As a care unit admin, I want to focus on my columns or see the whole agenda.",
             ac: [
               "**Then** a toggle offers \"Additional columns\" (default) and \"Full agenda\".",
-              "**Given** Additional columns, **then** 7 system columns collapse into \"+ 7 system columns\".",
-              "**Given** Full agenda, **then** all 9 system columns show, including discussion type tags.",
+              "**Given** Additional columns, **then** the system columns collapse into \"+ 2 system columns\" before and \"+ 5 system columns\" after the additional columns.",
+              "**Given** Full agenda, **then** all 9 system columns show, including case type tags.",
             ],
           },
           {
@@ -309,17 +308,17 @@ export const PAGE_DOCS = {
             title: "4.1 Flag a column whose field was removed",
             story: "As a care unit admin, I want to see when a column points to a field that no longer exists, so that I can clean it up.",
             ac: [
-              "**Then** the status is \"Needs review\" and an amber notice says the column is already hidden on the agenda.",
+              "**Then** the status is \"Needs review\" and an amber notice reads \"The request form has changed. Some fields are not available anymore.\"",
               "**Then** the row has a light red background, red left bar, struck-through grey label, no number and its type tag.",
               "**Then** a red alert icon shows a tooltip (hover and focus) explaining the form changed and how to delete the column.",
-              "**Then** the progress reads \"<kept> of 9 in use · <n> removed\"; the column is not in the preview.",
+              "**Then** the column is not in the preview.",
             ],
           },
           {
             title: "4.2 Remove removed-field columns",
             story: "As a care unit admin, I want to remove those columns in one step.",
             ac: [
-              "**When** I click \"Remove <n> removed field(s)\", **then** they are deleted and the status returns to \"Up to date\".",
+              "**When** I click \"Remove \\\"not available\\\" columns\", **then** they are deleted and the status tag disappears.",
               "**Given** edit mode, **then** the row keeps its number (red), type tag and red styling, without icon or tooltip; I can remove it with × and save.",
               "**Then** a removed field is never offered in the picker.",
             ],
@@ -329,7 +328,7 @@ export const PAGE_DOCS = {
             story: "As a care unit admin, I want agenda columns checked when I switch request form version, so that the agenda never points to fields that disappear.",
             ac: [
               "**Given** I change the request form version, **then** the impact dialog lists \"Meeting agenda columns\" with the removed fields, or \"Not affected\".",
-              "**When** I start the review, **then** the card shows \"Needs review\" and \"The request form is changing (v<old> → v<new>)\".",
+              "**When** I start the review, **then** the card shows \"Needs review\" and the notice \"The request form has changed. Some fields are not available anymore.\"",
               "**Then** affected rows use the removed-field style; the preview shows them struck through in red.",
               "**Then** the current version and the agenda stay unchanged until confirmed.",
             ],
@@ -338,7 +337,7 @@ export const PAGE_DOCS = {
             title: "4.4 Confirm the agenda review",
             story: "As a care unit admin, I want to confirm the review so that the new form version can go live.",
             ac: [
-              "**When** I click \"Remove <n> column(s) and confirm\", **then** they are deleted and the card shows the new version.",
+              "**When** I click \"Remove \\\"not available\\\" columns\", **then** they are deleted and the card shows the new version.",
               "**Given** output forms are still in review, **then** a toast says how many remain.",
               "**Given** it was the last item, **then** the new version becomes active: \"<version> is now active for new cases.\"",
               "**Then** Basic information › Forms counts agenda columns in \"<done> of <total> affected items reviewed\"; Cancel change drops the agenda review.",
@@ -373,7 +372,7 @@ export const PAGE_DOCS = {
     openQuestions: [
       "Who may edit agenda columns: only the care unit admin, or also the MDT chair?",
       "Do changes apply to meetings already scheduled, or only to new agendas?",
-      "Is 9 the right maximum, and does it depend on screen width or print layout?",
+      "With no maximum, how should the agenda handle many columns on small screens and in print (horizontal scroll, wrapping)?",
       "Do agenda columns appear in the printed agenda and downloads?",
       "Is a change logged in an audit trail (who, when, what)?",
       "When a removed-field column is hidden, do clinicians see any hint?",
@@ -403,7 +402,7 @@ export const PAGE_DOCS = {
       ["Older reports", "Reports answered on an older report form version keep the fields configured for that version. Edits apply to the current version only."],
       ["Removed field", "After a report form version change, fields no longer in the new version are flagged and stay until the admin removes them. Only valid fields are shown."],
       ["Version review", "Past MDTs fields are an affected item in the report form version review. The new version goes live only after all affected items are reviewed."],
-      ["Preview data", "The preview never shows realistic clinical data. Field values are lorem ipsum, one placeholder per field type: Text reads \"Eiusmod magna dolores\", Text area a fixed paragraph, other types their own three words. Patient shows as LAST NAME, first name · ID xxxxxxx · dd/mm/yyyy."],
+      ["Preview data", "The preview never shows realistic clinical data. Field values are lorem ipsum, every column shows the same \"Eiusmod magna dolores\" (system columns included); dates show dd/mm/yyyy and a Text area a fixed paragraph. Patient shows as LAST NAME, first name · ID xxxxxxx · dd/mm/yyyy."],
       ["Attention dot", "The amber dot on a tab shows only while something critical is on it (a field removed by a form change, or a column whose field is gone). Removing those items, with the confirm button or by hand in edit mode, clears the dot."],
     ],
     epics: [
@@ -422,7 +421,7 @@ export const PAGE_DOCS = {
             title: "1.2 See the configured fields",
             story: "As a care unit admin, I want to see which fields clinicians get from previous reports.",
             ac: [
-              "**Then** the card shows \"Past MDTs fields\", a status tag (Up to date, Needs review, Not set up), the source form version and a numbered list with type tags.",
+              "**Then** the card shows \"Past MDTs fields\", a status tag when relevant (Needs review, Not set up; none when everything is fine), the source form version and a numbered list with type tags.",
               "**Then** the count reads \"<n> fields in use\".",
             ],
           },
@@ -470,7 +469,7 @@ export const PAGE_DOCS = {
             title: "2.2 Confirm the review",
             story: "As a care unit admin, I want to confirm so the new version can go live.",
             ac: [
-              "**When** I click \"Remove <n> field(s) and confirm\", **then** they are deleted and the card shows the new version.",
+              "**When** I click \"Remove \\\"not available\\\" fields\", **then** they are deleted and the card shows the new version.",
               "**Given** it was the last affected item, **then** the new report form version becomes active; otherwise a toast says other items remain.",
               "**Then** reports already written on the old version keep their fields.",
             ],

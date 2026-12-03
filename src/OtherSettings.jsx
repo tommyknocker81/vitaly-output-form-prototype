@@ -15,17 +15,17 @@ export const OTHER_TABS = ["Agenda columns", "Past MDTs fields"];
 
 // Previous MDT reports of a re-discussed patient, newest first. Values per report form field.
 const PAST_REPORTS = [
-  { title: "CRC MDT Report", date: "18/08/2026" },
-  { title: "CRC MDT Report", date: "13/08/2026" },
+  { title: "Final report name", date: "18/08/2026" },
+  { title: "Final report name", date: "13/08/2026" },
   // Answered on an earlier report form version: keeps that version's fields.
-  { title: "CRC MDO Verslag", date: "11/06/2026", legacy: ["rep.conclusion"] },
+  { title: "Final report name", date: "11/06/2026", legacy: ["rep.conclusion"] },
 ];
 
 
 function HistoricalMdts({ fields, added }) {
   const [open, setOpen] = useState(0);
   return (
-    <section className="bg-white rounded overflow-hidden" style={{ border: `1px solid ${T.cardBorder}`, boxShadow: "0 1px 3px rgba(0,37,50,.06)" }} aria-label="Past MDTs preview">
+    <section className="bg-[var(--default-background)] rounded overflow-hidden" style={{ border: `1px solid ${T.cardBorder}`, boxShadow: "0 1px 3px rgba(0,37,50,.06)" }} aria-label="Past MDTs preview">
       <div className="grid grid-cols-3 text-[13px] font-semibold uppercase tracking-[0.04em]" style={{ borderBottom: `1px solid ${T.border}` }} aria-hidden="true">
         <span className="py-3.5 text-center mx-6" style={{ borderBottom: `2px solid ${T.primary}`, marginBottom: -1 }}>
           Historical MDTs <span className="ml-1 font-normal" style={{ color: T.primary }}>({PAST_REPORTS.length})</span>
@@ -41,7 +41,7 @@ function HistoricalMdts({ fields, added }) {
           const isOpen = expandable && open === i;
           const head = (
             <>
-              <FileText size={22} color="#fff" fill={T.primary} strokeWidth={1.5} className="shrink-0 mt-px" />
+              <FileText size={22} color="var(--default-background)" fill={T.primary} strokeWidth={1.5} className="shrink-0 mt-px" />
               <span className="flex-1 min-w-0">
                 <span className="block text-[16px] font-semibold leading-[1.3]">{r.title}</span>
                 <span className="block text-[14px] italic mt-0.5" style={{ color: T.gray600 }}>{r.date}</span>
@@ -74,7 +74,7 @@ function HistoricalMdts({ fields, added }) {
                     transition={{ duration: 0.18 }}
                     className="overflow-hidden"
                   >
-                    <div className="mb-4 px-4 py-4 rounded-sm flex flex-col gap-3.5" style={{ background: "#E8F0F3" }}>
+                    <div className="mb-4 px-4 py-4 rounded-sm flex flex-col gap-3.5" style={{ background: "var(--primary-10)" }}>
                       {shown.map((k) => {
                         const isAdded = !r.legacy && added.includes(k);
                         return (
@@ -93,7 +93,7 @@ function HistoricalMdts({ fields, added }) {
                         );
                       })}
                       {r.legacy && (
-                        <p className="text-[13px] italic pt-2" style={{ color: T.gray600, borderTop: "1px solid #D3DFE4" }}>
+                        <p className="text-[13px] italic pt-2" style={{ color: T.gray600, borderTop: "1px solid var(--divider)" }}>
                           Answered on an earlier report form version, so it keeps that version's fields.
                         </p>
                       )}
@@ -137,13 +137,11 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
   };
 
   const status = editing ? (
-    <Chip bg="#E6F2F6" fg="#00566E">Editing</Chip>
+    <Chip bg="var(--primary-10)" fg="var(--primary-text)">Editing</Chip>
   ) : review ? (
     <Chip bg={AMBER.chipBg} fg={AMBER.chipFg}>Needs review</Chip>
-  ) : pastMdt.fields.length ? (
-    <Chip bg="#E8F3E5" fg="#3E7A31">Up to date</Chip>
-  ) : (
-    <Chip bg="#EEF1F3" fg="#444C54">Not set up</Chip>
+  ) : pastMdt.fields.length ? null : (
+    <Chip bg="var(--subtle-background)" fg="var(--default-text)">Not set up</Chip>
   );
 
   const kept = pastMdt.fields.length - removedInReview.length;
@@ -151,7 +149,7 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
   return (
     <div className="flex flex-col lg:flex-row gap-6 items-start">
       <section
-        className="bg-white rounded w-full lg:w-[440px] shrink-0"
+        className="bg-[var(--default-background)] rounded w-full lg:w-[440px] shrink-0"
         style={{ border: editing ? `2px solid ${T.primary}` : `1px solid ${T.cardBorder}`, margin: editing ? 0 : 1 }}
         aria-labelledby="past-h"
       >
@@ -175,21 +173,16 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
             <div role="status" className="mt-4 flex gap-2.5 p-3 rounded" style={{ background: AMBER.bg, border: `1px solid ${AMBER.border}` }}>
               <AlertTriangle size={20} color={AMBER.icon} className="shrink-0 mt-0.5" />
               <div className="text-[14px] leading-[1.5]">
-                <p className="font-semibold">The report form is changing ({versionOf(review.from)} → {versionOf(review.to)})</p>
-                <p className="mt-0.5">
-                  {removedInReview.length} field{removedInReview.length > 1 ? "s are" : " is"} no longer in {versionOf(review.to)}.
-                  {" "}Reports already written on {versionOf(review.from)} keep showing their fields.
-                </p>
-                <Btn className="mt-2.5" onClick={() => onConfirmReview()}>
-                  Remove {removedInReview.length} field{removedInReview.length > 1 ? "s" : ""} and confirm
-                </Btn>
+                <p className="font-semibold">The report form has changed</p>
+                <p className="mt-0.5">Some fields are not available anymore.</p>
+                <Btn className="mt-2.5" onClick={() => onConfirmReview()}>Remove "not available" fields</Btn>
               </div>
             </div>
           )}
 
           {!editing && pastMdt.fields.length === 0 ? (
-            <div className="mt-5 px-6 py-10 rounded flex flex-col items-center text-center" style={{ border: `1px dashed ${T.gray400}`, background: "#FAFBFC" }}>
-              <span className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "#E6F2F6" }}>
+            <div className="mt-5 px-6 py-10 rounded flex flex-col items-center text-center" style={{ border: `1px dashed ${T.gray400}`, background: "var(--page-background)" }}>
+              <span className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "var(--primary-10)" }}>
                 <History size={22} color={T.primary} />
               </span>
               <p className="mt-3 text-[16px] font-semibold">No fields configured</p>
@@ -205,7 +198,7 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
                   Shown when a patient is re-discussed: each previous MDT report lists these fields, stacked in this order.
                 </p>
               )}
-              <p className="mt-3 text-[13px]" style={{ color: "#444C54" }}>
+              <p className="mt-3 text-[13px]" style={{ color: "var(--default-text)" }}>
                 {editing
                   ? (() => {
                       const gone = draft.filter((k) => removedInReview.includes(k)).length;
@@ -245,20 +238,20 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
                           className="flex items-center gap-2.5 px-3 py-2.5 rounded"
                           style={
                             gone
-                              ? { border: "1px solid #F8E7E6", background: "#F8E7E6", boxShadow: `inset 3px 0 0 ${T.danger}` }
+                              ? { border: "1px solid var(--danger-background)", background: "var(--danger-background)", boxShadow: `inset 3px 0 0 ${T.danger}` }
                               : { border: "1px solid transparent", background: T.light }
                           }
                         >
                           {gone ? (
                             <InfoTip label={`Why ${f.label} is marked as removed`}>
-                              <span className="block font-semibold mb-1">Field removed in {review.to}</span>
-                              The new version of the report form no longer contains this field. Reports written on the new version can't show it.
-                              <span className="block mt-2" style={{ color: "#B9D3DC" }}>
-                                To delete it, use <strong className="text-white">Remove {removedInReview.length} field{removedInReview.length > 1 ? "s" : ""} and confirm</strong> above.
+                              <span className="block font-semibold mb-1">Not available</span>
+                              The report form has changed and no longer contains this field. Previous reports still show it.
+                              <span className="block mt-2" style={{ color: "rgba(255,255,255,0.72)" }}>
+                                To delete it, use <strong className="text-white">Remove "not available" fields</strong> above.
                               </span>
                             </InfoTip>
                           ) : (
-                            <span className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[12px] font-bold" style={{ background: "#E6F2F6", color: "#00566E" }}>{n}</span>
+                            <span className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[12px] font-bold" style={{ background: "var(--primary-10)", color: "var(--primary-text)" }}>{n}</span>
                           )}
                           <span className="flex-1 font-semibold" style={{ textDecoration: gone ? "line-through" : "none", color: gone ? T.gray600 : T.bodyText }}>{f.label}</span>
                           <TypeChip>{f.type}</TypeChip>
@@ -300,7 +293,7 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
         </div>
 
         {editing && (
-          <div className="flex justify-end gap-2.5 px-6 py-4 rounded-b" style={{ borderTop: `1px solid ${T.border}`, background: "#FAFBFC" }}>
+          <div className="flex justify-end gap-2.5 px-6 py-4 rounded-b" style={{ borderTop: `1px solid ${T.border}`, background: "var(--page-background)" }}>
             <Btn variant="secondary" onClick={() => { setEditing(false); setPicker(false); }}>Cancel</Btn>
             <Btn onClick={save}>Save fields</Btn>
           </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, createContext, useContext } from "react";
 import { motion, AnimatePresence, Reorder, useDragControls, LayoutGroup } from "framer-motion";
-import { ChevronDown, ChevronLeft, Star, Bell, User, RotateCcw, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { ChevronDown, ChevronLeft, Star, Bell, User, RotateCcw, AlertTriangle, CheckCircle2, Moon, LogOut } from "lucide-react";
 
 import { T } from "./tokens.js";
 import BasicInformation from "./BasicInformation.jsx";
@@ -178,8 +178,8 @@ function Toggle({ checked, onChange, label }) {
       onClick={onChange}
       className="relative flex items-center rounded-[32px] w-8 h-4 p-[2px] transition-colors duration-200 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
       style={{
-        background: checked ? T.primary : "#fff",
-        border: checked ? `1px solid ${T.primary}` : "1px solid rgba(0,0,0,0.25)",
+        background: checked ? T.primary : "var(--default-background)",
+        border: checked ? `1px solid ${T.primary}` : "1px solid var(--control-border)",
         "--tw-ring-color": T.primary,
       }}
     >
@@ -187,7 +187,7 @@ function Toggle({ checked, onChange, label }) {
         layout
         transition={{ type: "spring", stiffness: 600, damping: 35 }}
         className="block w-3 h-3 rounded-full"
-        style={{ background: checked ? "#fff" : "rgba(0,0,0,0.25)", marginLeft: checked ? "auto" : 0 }}
+        style={{ background: checked ? "#fff" : "var(--control-border)", marginLeft: checked ? "auto" : 0 }}
       />
     </button>
   );
@@ -216,7 +216,7 @@ function NavItem({ n, active, bg = "#002532" }) {
 
 function SideNav() {
   return (
-    <aside className="w-14 shrink-0 sticky top-0 h-screen flex flex-col justify-between" style={{ background: "#002532" }}>
+    <aside className="w-14 shrink-0 sticky top-0 h-screen flex flex-col justify-between" style={{ background: "var(--inverse-background)" }}>
       <div>
         <div className="h-[108px] px-4 pt-6">
           <img src={navIcon(0)} alt="OpenLine Vitaly" className="w-[25px] h-6" />
@@ -235,7 +235,7 @@ function SideNav() {
 
 function TopHeader() {
   return (
-    <header className="h-16 bg-white flex items-center justify-between px-8" style={{ borderBottom: `1px solid ${T.border}` }}>
+    <header className="h-16 bg-[var(--default-background)] flex items-center justify-between px-8" style={{ borderBottom: `1px solid ${T.border}` }}>
       <h1 className="text-[22px] font-semibold" style={{ color: T.bodyText }}>Care unit manager</h1>
       <div className="flex items-center gap-6">
         <Star size={22} fill={T.primary} color={T.primary} />
@@ -244,15 +244,78 @@ function TopHeader() {
           <span className="absolute -top-0.5 right-0 w-1.5 h-1.5 rounded-full" style={{ background: T.danger }} />
         </span>
         <span className="w-px h-6" style={{ background: T.border }} />
-        <div className="flex items-center gap-3">
-          <span className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "#E6F2F6" }}>
-            <User size={18} color={T.primary} fill={T.primary} />
-          </span>
-          <span className="text-[14px] font-semibold" style={{ color: T.bodyText }}>Prof.Dr.Muller</span>
-          <ChevronDown size={18} color={T.primary} />
-        </div>
+        <ProfileMenu />
       </div>
     </header>
+  );
+}
+
+function useTheme() {
+  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === "dark");
+  useEffect(() => {
+    if (dark) document.documentElement.dataset.theme = "dark";
+    else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem("vitaly-theme", dark ? "dark" : "light"); } catch (e) {}
+  }, [dark]);
+  return [dark, setDark];
+}
+
+function ProfileMenu() {
+  const [open, setOpen] = useState(false);
+  const [dark, setDark] = useTheme();
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} className="flex items-center gap-3">
+        <span className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "var(--avatar-background)" }}>
+          <User size={18} color={T.primary} fill={T.primary} />
+        </span>
+        <span className="text-[14px] font-semibold" style={{ color: T.bodyText }}>Prof.Dr.Muller</span>
+        <motion.span animate={{ rotate: open ? 180 : 0 }} className="flex"><ChevronDown size={18} color={T.primary} /></motion.span>
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="menu"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.15 }}
+            className="absolute right-0 top-[calc(100%+12px)] z-50 w-[240px] rounded shadow-lg py-1"
+            style={{ background: "var(--default-background)", border: `1px solid ${T.border}` }}
+          >
+            <div className="px-4 py-2.5" style={{ borderBottom: `1px solid ${T.border}` }}>
+              <p className="text-[14px] font-semibold" style={{ color: T.bodyText }}>Prof. Dr. Johan Muller</p>
+              <p className="text-[13px]" style={{ color: T.muted }}>Care unit manager</p>
+            </div>
+            <div
+              role="menuitemcheckbox"
+              aria-checked={dark}
+              tabIndex={0}
+              onClick={() => setDark((d) => !d)}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setDark((d) => !d); } }}
+              className="flex items-center justify-between gap-3 px-4 py-2.5 cursor-pointer hover:bg-[var(--primary-5)]"
+            >
+              <span className="flex items-center gap-2 text-[14px]" style={{ color: T.bodyText }}>
+                <Moon size={16} color={T.primary} /> Dark mode
+              </span>
+              <span className="pointer-events-none"><Toggle checked={dark} onChange={() => {}} label="Dark mode" /></span>
+            </div>
+            <button type="button" role="menuitem" className="w-full flex items-center gap-2 px-4 py-2.5 text-[14px] text-left hover:bg-[var(--primary-5)]" style={{ color: T.bodyText }}>
+              <LogOut size={16} color={T.primary} /> Log out
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -260,14 +323,14 @@ const UNIT_TABS = ["Basic information", "Forms", "Meeting", "Other settings", "M
 
 function UnitHeader({ activeTab, onChange, flags = [] }) {
   return (
-    <div className="h-[94px] bg-white flex items-stretch justify-between" style={{ borderBottom: `1px solid ${T.border}` }}>
+    <div className="h-[94px] bg-[var(--default-background)] flex items-stretch justify-between" style={{ borderBottom: `1px solid ${T.border}` }}>
       <div className="flex items-stretch">
         <button className="w-8 flex items-center justify-center" aria-label="Back">
           <ChevronLeft size={20} color={T.primary} />
         </button>
         <div className="flex items-center gap-3 px-6" style={{ borderLeft: `1px solid ${T.border}`, borderRight: `1px solid ${T.border}` }}>
           <span className="w-[58px] h-[58px] rounded-full flex items-center justify-center" style={{ border: `1px solid ${T.primary}` }}>
-            <span className="w-14 h-14 rounded-full flex items-end justify-center overflow-hidden" style={{ background: "#E6F2F6" }}>
+            <span className="w-14 h-14 rounded-full flex items-end justify-center overflow-hidden" style={{ background: "var(--avatar-background)", border: "1px solid var(--avatar-border)" }}>
               <User size={44} color={T.primary} fill={T.primary} strokeWidth={1} className="-mb-1.5" />
             </span>
           </span>
@@ -306,9 +369,9 @@ function UnitHeader({ activeTab, onChange, flags = [] }) {
 
 // Review markers for fields touched by a source-form version change.
 const STATUS = {
-  new: { label: "New", bg: "#E6F2F6", fg: T.primary },
-  changed: { label: "Changed", bg: "#FFF3E0", fg: "#9A5B00" },
-  removed: { label: "Removed", bg: "#F8E7E6", fg: T.danger },
+  new: { label: "New", bg: "var(--primary-10)", fg: T.primary },
+  changed: { label: "Changed", bg: "var(--warning-background)", fg: "var(--warning-text)" },
+  removed: { label: "Removed", bg: "var(--danger-background)", fg: T.danger },
 };
 
 function Chip({ bg, fg, children, mono }) {
@@ -350,8 +413,8 @@ function FieldRow({ field, sourceTag, onToggle, onHover }) {
             <span className="text-[12px] leading-[1.5] truncate" style={{ fontFamily: T.mono, color: T.muted, opacity: field.on ? 1 : 0.6 }}>
               {field.key}
             </span>
-            {sourceTag && <Chip bg="#fff" fg={T.muted} mono>{sourceTag}</Chip>}
-            {status && <Chip bg="#fff" fg={status.fg}>{status.label}</Chip>}
+            {sourceTag && <Chip bg="var(--default-background)" fg={T.muted} mono>{sourceTag}</Chip>}
+            {status && <Chip bg="var(--default-background)" fg={status.fg}>{status.label}</Chip>}
           </div>
           <div
             className="text-[15px] leading-6 font-semibold truncate transition-colors"
@@ -398,7 +461,7 @@ function SectionCard({ section, sourceTag, expanded, onToggleExpand, onReorderFi
       dragListener={false}
       dragControls={controls}
       whileDrag={{ boxShadow: "0 10px 24px rgba(0,0,0,0.14)", zIndex: 20 }}
-      className="relative bg-white rounded"
+      className="relative bg-[var(--default-background)] rounded"
       style={{ border: `1px solid ${T.cardBorder}` }}
     >
       <div
@@ -422,7 +485,7 @@ function SectionCard({ section, sourceTag, expanded, onToggleExpand, onReorderFi
           >
             {shown ? `${shown}/${total} visible` : "Hidden in output"}
           </span>
-          {changes > 0 && <Chip bg="#FFF3E0" fg="#9A5B00">{changes} to review</Chip>}
+          {changes > 0 && <Chip bg="var(--warning-background)" fg="var(--warning-text)">{changes} to review</Chip>}
         </div>
         <motion.span initial={false} animate={{ rotate: expanded ? 180 : 0 }} transition={{ duration: 0.2 }} className="flex">
           <ChevronDown size={22} color={T.primary} />
@@ -511,7 +574,7 @@ function InlineBit({ k, sectionId, children }) {
 function MetaLine({ section }) {
   const fields = visibleFields(section);
   return (
-    <p className="text-[15px] leading-[1.5]" style={{ color: "#000" }}>
+    <p className="text-[15px] leading-[1.5]" style={{ color: "var(--strong-text)" }}>
       Final report
       <AnimatePresence initial={false}>
         {fields.map((f) => (
@@ -547,12 +610,12 @@ function PatientBlock({ section }) {
       <AnimatePresence initial={false}>
         {name && (
           <Bit key={name.key} k={name.key} sectionId={section.id}>
-            <h2 className="text-[24px] leading-[1.2] font-semibold pb-1.5" style={{ color: "#000" }}>{name.value}</h2>
+            <h2 className="text-[24px] leading-[1.2] font-semibold pb-1.5" style={{ color: "var(--strong-text)" }}>{name.value}</h2>
           </Bit>
         )}
       </AnimatePresence>
       {rest.length > 0 && (
-        <p className="text-[15px] leading-[1.5]" style={{ color: "#000" }}>
+        <p className="text-[15px] leading-[1.5]" style={{ color: "var(--strong-text)" }}>
           <AnimatePresence initial={false}>
             {rest.map((f, i) => (
               <InlineBit key={f.key} k={f.key} sectionId={section.id}>
@@ -570,13 +633,13 @@ function ContactBlock({ section }) {
   const lit = useLit(section.id);
   return (
     <div>
-      <h3 className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2] mb-1" style={{ color: "#000", ...litStyle(lit) }}>
+      <h3 className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2] mb-1" style={{ color: "var(--strong-text)", ...litStyle(lit) }}>
         {section.title}
       </h3>
       <AnimatePresence initial={false}>
         {visibleFields(section).map((f) => (
           <Bit key={f.key} k={f.key} sectionId={section.id}>
-            <div className={`text-[15px] leading-6 ${f.strong ? "font-semibold" : ""}`} style={{ color: f.strong ? T.bodyText : "#000" }}>
+            <div className={`text-[15px] leading-6 ${f.strong ? "font-semibold" : ""}`} style={{ color: f.strong ? T.bodyText : "var(--strong-text)" }}>
               <Val f={f} />
             </div>
           </Bit>
@@ -590,7 +653,7 @@ function SectionHeading({ section }) {
   const lit = useLit(section.id);
   return (
     <div className="flex items-center gap-2 mb-[15px]">
-      <h3 className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2] whitespace-nowrap" style={{ color: "#000", ...litStyle(lit) }}>
+      <h3 className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2] whitespace-nowrap" style={{ color: "var(--strong-text)", ...litStyle(lit) }}>
         {section.title}
       </h3>
       <span className="flex-1 h-px" style={{ background: T.border }} />
@@ -635,7 +698,7 @@ function ContentBlock({ section }) {
   return (
     <div>
       <SectionHeading section={section} />
-      <div style={{ color: "#000" }}>
+      <div style={{ color: "var(--strong-text)" }}>
         <AnimatePresence initial={false}>
           {groups.map((g, gi) => {
             const isLast = gi === groups.length - 1;
@@ -693,7 +756,7 @@ function ParagraphBlock({ section }) {
   return (
     <div>
       <SectionHeading section={section} />
-      <p className={textCls} style={{ color: "#000" }}>
+      <p className={textCls} style={{ color: "var(--strong-text)" }}>
         <AnimatePresence initial={false}>
           {visibleFields(section).map((f, i) => (
             <InlineBit key={f.key} k={f.key} sectionId={section.id}>
@@ -742,13 +805,13 @@ function Preview({ sections }) {
   const rows = buildRows(metaFirst ? visible.slice(1) : visible);
 
   return (
-    <div className="bg-white mx-auto max-w-[976px] px-12 py-12 shadow-[0_1px_3px_rgba(0,0,0,0.06)]" style={{ fontFamily: T.fontFamily }}>
+    <div className="bg-[var(--default-background)] mx-auto max-w-[976px] px-12 py-12 shadow-[0_1px_3px_rgba(0,0,0,0.06)]" style={{ fontFamily: T.fontFamily }}>
       {/* Letterhead */}
       <div className="flex items-center justify-between gap-6 min-h-[44px]">
         <div className="min-w-0">{metaFirst && <MetaLine section={meta} />}</div>
         <Logo />
       </div>
-      <hr className="my-8 border-0 h-px" style={{ background: "#000" }} />
+      <hr className="my-8 border-0 h-px" style={{ background: "var(--strong-text)" }} />
 
       <LayoutGroup>
         <AnimatePresence initial={false} mode="popLayout">
@@ -771,7 +834,7 @@ function Preview({ sections }) {
                   {row.map((s) => <div key={s.id} className="min-w-0">{renderBlock(s)}</div>)}
                 </div>
                 {!isLast && (framed || nextFramed ? (
-                  <hr className="my-8 border-0 h-px" style={{ background: framed ? "#000" : T.border }} />
+                  <hr className="my-8 border-0 h-px" style={{ background: framed ? "var(--strong-text)" : T.border }} />
                 ) : (
                   <div className="h-6" />
                 ))}
@@ -812,10 +875,10 @@ function EmrValue({ f }) {
 function EmrPreview({ sections }) {
   const visible = sections.filter((s) => visibleFields(s).length > 0);
   return (
-    <div className="bg-white mx-auto max-w-[760px] shadow-[0_1px_3px_rgba(0,0,0,0.06)] rounded" style={{ fontFamily: T.fontFamily }}>
+    <div className="bg-[var(--default-background)] mx-auto max-w-[760px] shadow-[0_1px_3px_rgba(0,0,0,0.06)] rounded" style={{ fontFamily: T.fontFamily }}>
       <div className="flex items-center justify-between gap-4 px-6 py-3 rounded-t" style={{ background: "#002532", color: "#fff" }}>
         <span className="text-[13px] font-semibold uppercase tracking-[1px]">EMR note · MDT report</span>
-        <span className="text-[12px]" style={{ color: "#B9D3DC", fontFamily: T.mono }}>Composition · sent on publish</span>
+        <span className="text-[12px]" style={{ color: "rgba(255,255,255,0.72)", fontFamily: T.mono }}>Composition · sent on publish</span>
       </div>
       <div className="px-6 py-5 flex flex-col gap-5 text-[14px] leading-[1.55]" style={{ color: T.bodyText }}>
         {visible.length === 0 && (
@@ -883,9 +946,9 @@ function sourceTagFor(form, sectionId) {
 
 function StatusChip({ form }) {
   return form.reviews.length ? (
-    <Chip bg="#FFF3E0" fg="#9A5B00">Review needed</Chip>
+    <Chip bg="var(--warning-background)" fg="var(--warning-text)">Review needed</Chip>
   ) : (
-    <Chip bg="#E8F3E5" fg="#3E7A31">Up to date</Chip>
+    <Chip bg="var(--success-background)" fg="var(--success-text)">Up to date</Chip>
   );
 }
 
@@ -913,7 +976,7 @@ function OutputFormSwitcher({ forms, active, onSelect }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.15 }}
-            className="absolute left-0 top-9 z-30 w-[380px] bg-white rounded py-1 shadow-lg"
+            className="absolute left-0 top-9 z-30 w-[380px] bg-[var(--default-background)] rounded py-1 shadow-lg"
             style={{ border: `1px solid ${T.border}` }}
           >
             <li className="px-4 pt-2 pb-1 text-[12px] uppercase tracking-[1px] font-semibold" style={{ color: T.muted }}>
@@ -926,8 +989,8 @@ function OutputFormSwitcher({ forms, active, onSelect }) {
                   <button
                     type="button"
                     onClick={() => { onSelect(f.id); setOpen(false); }}
-                    className="w-full text-left px-4 py-2 hover:bg-[#F7F8FA]"
-                    style={{ background: f.id === active.id ? "#F0F7FA" : undefined }}
+                    className="w-full text-left px-4 py-2 hover:bg-[var(--page-background)]"
+                    style={{ background: f.id === active.id ? "var(--primary-5)" : undefined }}
                   >
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[15px] font-semibold" style={{ color: T.bodyText }}>{f.name} v{f.version}</span>
@@ -956,9 +1019,9 @@ function ReviewBanner({ form, onPublish }) {
       initial={{ opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
       className="mt-6 rounded p-4 flex items-start gap-3"
-      style={{ background: "#FFF8EC", border: "1px solid #FFB853" }}
+      style={{ background: "var(--warning-background)", border: "1px solid #FFB853" }}
     >
-      <AlertTriangle size={20} color="#C77700" className="shrink-0 mt-0.5" />
+      <AlertTriangle size={20} color="var(--warning-text)" className="shrink-0 mt-0.5" />
       <div className="flex-1 min-w-0 text-[15px] leading-[1.5]" style={{ color: T.bodyText }}>
         <div className="font-semibold">
           {form.reviews.map((r) => `${SOURCE_FORMS[r.source].label}: ${r.from} → ${versionOf(r.to)}`).join(" · ")}
@@ -1079,8 +1142,8 @@ function OutputFormEditor({ form, forms, onSelectForm, channel, setChannel, setS
               onClick={() => setChannel(id)}
               className="px-4 py-1.5 text-[14px]"
               style={{
-                background: channel === id ? "#E6F2F6" : "#fff",
-                color: channel === id ? "#00566E" : "#444C54",
+                background: channel === id ? "var(--primary-10)" : "var(--default-background)",
+                color: channel === id ? "var(--primary-text)" : "var(--default-text)",
                 fontWeight: channel === id ? 600 : 400,
                 borderLeft: i ? `1px solid ${T.gray400}` : "none",
               }}
@@ -1113,7 +1176,7 @@ function OutputFormEditor({ form, forms, onSelectForm, channel, setChannel, setS
 
         {/* Right: live preview */}
         <section
-          className="bg-white rounded flex flex-col lg:sticky lg:top-6 lg:max-h-[calc(100vh-48px)]"
+          className="bg-[var(--default-background)] rounded flex flex-col lg:sticky lg:top-6 lg:max-h-[calc(100vh-48px)]"
           style={{ border: `1px solid ${T.cardBorder}` }}
         >
           <div className="p-6 flex items-center justify-between">
@@ -1281,7 +1344,7 @@ function FlowSwitch({ flow, setFlow }) {
     <div
       role="radiogroup"
       aria-label="Scenario"
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1 rounded-full shadow-lg bg-white"
+      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1 rounded-full shadow-lg bg-[var(--default-background)]"
       style={{ border: `1px solid ${T.border}` }}
     >
       {FLOWS.map(([k, label]) => {
@@ -1297,7 +1360,7 @@ function FlowSwitch({ flow, setFlow }) {
             className="relative h-9 px-4 rounded-full text-[14px] flex items-center gap-2 transition-colors"
             style={{ color: on ? "#fff" : T.bodyText, fontWeight: on ? 600 : 400 }}
           >
-            {on && <motion.span layoutId="flow-pill" className="absolute inset-0 rounded-full" style={{ background: "#002532" }} transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+            {on && <motion.span layoutId="flow-pill" className="absolute inset-0 rounded-full" style={{ background: "var(--inverse-background)" }} transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
             <span className="relative w-2 h-2 rounded-full" style={{ background: dot }} />
             <span className="relative">{label}</span>
           </button>
@@ -1596,7 +1659,7 @@ function OutputFormPrototype({ flow }) {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
-            style={{ background: "#002532", x: "-50%" }}
+            style={{ background: "var(--inverse-background)", x: "-50%" }}
             className="fixed bottom-20 left-1/2 z-50 flex items-center gap-2 px-4 py-3 rounded shadow-lg text-[15px] text-white"
           >
             {toast.startsWith("Negative flow") ? <AlertTriangle size={18} color="#FFB853" /> : <CheckCircle2 size={18} color="#62A752" />} {toast}

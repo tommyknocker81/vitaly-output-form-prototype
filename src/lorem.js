@@ -37,6 +37,8 @@ export function lorem(seed, min = 1, max = 3) {
 export const LOREM_PARAGRAPH =
   "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua";
 
-const BY_TYPE = { Text: "Eiusmod magna dolores", String: "Eiusmod magna dolores", "Text area": LOREM_PARAGRAPH };
+export const LOREM_SHORT = "Eiusmod magna dolores";
+// Every short value (text, choice, number, ...) reads the same; dates use the date mask; text areas get the paragraph.
+const BY_TYPE = { Date: "dd/mm/yyyy", "Text area": LOREM_PARAGRAPH };
 
-export const previewValue = (field) => BY_TYPE[field?.type] ?? lorem(`type:${field?.type ?? ""}`, 3, 3);
+export const previewValue = (field) => BY_TYPE[field?.type] ?? LOREM_SHORT;
