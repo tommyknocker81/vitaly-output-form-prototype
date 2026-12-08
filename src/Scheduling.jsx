@@ -7,14 +7,13 @@ import { Btn, EditIconButton } from "./MeetingSettings.jsx";
 
 // Care unit manager › Basic information › Scheduling card (auto-scheduling, Phase 2).
 // How submitted MDT requests are placed on a meeting of this care unit. Built from the handoff brief:
-// Manual / Automatic, first meeting on or after the preferred date with an optional near-miss check, capacity per meeting,
+// Manual / Automatic, first meeting on or after the preferred date, capacity per meeting,
 // and an optional cut-off.
 
 export const SCHEDULING_DEFAULTS = {
   mode: "manual", // manual | automatic
   requesterCanReschedule: false,
   pool: { tue: true, thu: true },
-  nearMissDays: 0, // 0 = off
   capacityEnabled: false,
   capacityTarget: 40,
   capacityManualAbove: false, // schedulers may add patients above the limit by hand
@@ -23,8 +22,8 @@ export const SCHEDULING_DEFAULTS = {
 };
 
 const MODES = [
-  ["manual", "Manual", "A scheduler places every request on a meeting."],
-  ["automatic", "Automatic", "Vitaly places the request on a meeting as soon as it is submitted."],
+  ["manual", "Manual", "A scheduler places every request on a meeting. You can also let requesters schedule their own requests."],
+  ["automatic", "Automatic", "Vitaly automatically places each request on the first meeting on or after the preferred date. Without a preferred date, it uses the next available meeting."],
 ];
 const SERIES = [
   ["tue", "Oncology MDT · Tuesday 16:00 · weekly"],
@@ -77,31 +76,6 @@ function NumberInput({ id, value, onChange, invalid, disabled }) {
       className={`${inputCls} w-[120px]`}
       style={inputStyle(invalid)}
     />
-  );
-}
-
-// Segmented switch, same as the agenda preview mode switch.
-function Segmented({ label, value, onChange, options }) {
-  return (
-    <div role="group" aria-label={label} className="inline-flex rounded overflow-hidden" style={{ border: `1px solid ${T.gray400}` }}>
-      {options.map(([v, l], i) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={value === v}
-          onClick={() => onChange(v)}
-          className="px-3.5 py-1.5 text-[14px]"
-          style={{
-            background: value === v ? "var(--primary-10)" : "var(--default-background)",
-            color: value === v ? "var(--primary-text)" : "var(--default-text)",
-            fontWeight: value === v ? 600 : 400,
-            borderLeft: i ? `1px solid ${T.gray400}` : "none",
-          }}
-        >
-          {l}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -202,8 +176,6 @@ export default function SchedulingCard() {
           {v.mode === "manual" && <Row label="Requesters can schedule their own requests">{v.requesterCanReschedule ? "Yes" : "No"}</Row>}
           {v.mode !== "manual" && (
             <>
-              <Row label="Matching the preferred date">First meeting on or after the preferred date</Row>
-              <Row label="Near-miss check">{v.nearMissDays ? `${v.nearMissDays} day${v.nearMissDays > 1 ? "s" : ""} before the preferred date` : "Off"}</Row>
               <Row label="Capacity per meeting">{v.capacityEnabled ? `${v.capacityTarget} patients${v.capacityManualAbove ? ", manual additions allowed" : ""}` : "Off"}</Row>
               <Row label="Submission cut-off">
                 {v.cutoff.enabled ? `${v.cutoff.regularHours} h before the meeting` : "Off"}
@@ -260,31 +232,6 @@ export default function SchedulingCard() {
 
                   {!manual && (
                     <>
-                      <Part title="Matching the preferred date">
-                        <p className="text-[15px] leading-[1.5]">
-                          Requests go to the first meeting on or after the preferred date. Without a preferred date, they go to the next available meeting.
-                        </p>
-                        <div className="mt-5">
-                          <Check2
-                            checked={s.nearMissDays > 0}
-                            onChange={(x) => set({ nearMissDays: x ? 1 : 0 })}
-                            label={<strong className="font-semibold">Near-miss check</strong>}
-                            hint="Flag the request for the scheduler when a meeting falls just before the preferred date. Vitaly still schedules after it and never moves a request earlier on its own."
-                          />
-                          {s.nearMissDays > 0 && (
-                            <div className="mt-3 ml-[26px]">
-                              <div className="mb-1.5 text-[14px] font-semibold">Days before the preferred date</div>
-                              <Segmented
-                                label="Days before the preferred date"
-                                value={s.nearMissDays}
-                                onChange={(x) => set({ nearMissDays: x })}
-                                options={[[1, "1 day"], [2, "2 days"], [3, "3 days"]]}
-                              />
-                            </div>
-                          )}
-                        </div>
-                      </Part>
-
                       <Part title="Capacity per meeting">
                         <Check2 checked={s.capacityEnabled} onChange={(x) => set({ capacityEnabled: x })} label="Limit the number of patients per meeting" />
                         {s.capacityEnabled && (
