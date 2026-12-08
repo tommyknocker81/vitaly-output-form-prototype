@@ -5,6 +5,7 @@ import { ChevronDown, ChevronLeft, Star, Bell, User, RotateCcw, AlertTriangle, C
 import { T } from "./tokens.js";
 import BasicInformation from "./BasicInformation.jsx";
 import MeetingSettings from "./MeetingSettings.jsx";
+import { DEFAULTS as NOTIFICATION_DEFAULTS } from "./Notifications.jsx";
 import OtherSettings from "./OtherSettings.jsx";
 import HelpDrawer from "./HelpDrawer.jsx";
 import GripIcon from "./GripIcon.jsx";
@@ -318,12 +319,23 @@ function ProfileMenu() {
   );
 }
 
-const UNIT_TABS = ["Basic information", "Forms", "Meeting", "Other settings", "Members"];
+const UNIT_TABS = ["Basic information", "Forms", "Meeting", "Other settings", "Members", "Scheduling"];
+// Display order: Other settings sits last. Indices (routes, flags) stay as above.
+const UNIT_TAB_ORDER = [0, 1, 2, 4, 3];
 
 function UnitHeader({ activeTab, onChange, flags = [] }) {
+  // On narrow screens the tab bar scrolls; keep the active tab in view (horizontal scroll only).
+  const navRef = useRef(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    const tab = nav?.querySelector("[data-active]");
+    if (!nav || !tab) return;
+    if (tab.offsetLeft + tab.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = tab.offsetLeft + tab.offsetWidth - nav.clientWidth + 32;
+    else if (tab.offsetLeft < nav.scrollLeft) nav.scrollLeft = tab.offsetLeft;
+  }, [activeTab]);
   return (
-    <div className="h-[94px] bg-[var(--default-background)] flex items-stretch justify-between" style={{ borderBottom: `1px solid ${T.border}` }}>
-      <div className="flex items-stretch">
+    <div className="h-[94px] bg-[var(--default-background)] flex items-stretch justify-between gap-4" style={{ borderBottom: `1px solid ${T.border}` }}>
+      <div className="flex items-stretch shrink-0">
         <button className="w-8 flex items-center justify-center" aria-label="Back">
           <ChevronLeft size={20} color={T.primary} />
         </button>
@@ -339,15 +351,17 @@ function UnitHeader({ activeTab, onChange, flags = [] }) {
           </div>
         </div>
       </div>
-      <nav className="flex items-stretch pr-8">
-        {UNIT_TABS.map((t, i) => {
+      <nav ref={navRef} className="relative flex items-stretch pr-8 min-w-0 overflow-x-auto [scrollbar-width:none]">
+        {UNIT_TAB_ORDER.map((i) => {
+          const t = UNIT_TABS[i];
           const active = i === activeTab;
-          const enabled = i <= 3; // Members is not mocked
+          const enabled = i !== 4; // Members is not mocked
           return (
             <button
               key={t}
+              data-active={active || undefined}
               onClick={() => enabled && onChange(i)}
-              className={`relative min-w-[145px] px-4 whitespace-nowrap flex items-center justify-center text-[13px] uppercase ${enabled ? "cursor-pointer" : "cursor-default"}`}
+              className={`relative shrink-0 2xl:min-w-[145px] px-3 xl:px-4 whitespace-nowrap flex items-center justify-center text-[13px] uppercase ${enabled ? "cursor-pointer" : "cursor-default"}`}
               style={{
                 color: active ? T.primary : T.bodyText,
                 fontWeight: active ? 700 : 400,
@@ -1211,9 +1225,9 @@ function FormsPage({ children }) {
 /* ---------------------------------------------------------- deep links */
 
 // Every tab has its own link, e.g. #/other-settings/past-mdts-fields, #/other-settings/pre-population or #/forms/gp-letter/emr.
-const UNIT_SLUGS = ["basic-information", "forms", "meeting", "other-settings"];
+const UNIT_SLUGS = ["basic-information", "forms", "meeting", "other-settings", null, "scheduling"];
 const MEETING_SLUGS = ["meeting-dates", "video-conferencing"];
-const OTHER_SLUGS = ["agenda-columns", "past-mdts-fields", "pre-population"];
+const OTHER_SLUGS = ["agenda-columns", "past-mdts-fields", "pre-population", "notifications"];
 
 function routeFromHash(hash = window.location.hash) {
   let [unit, sub] = hash.replace(/^#\/?/, "").split("/");
@@ -1221,6 +1235,10 @@ function routeFromHash(hash = window.location.hash) {
   if (unit === "meeting" && sub === "agenda-columns") unit = "other-settings";
   // Pre-population used to live under Forms; old links keep working.
   if ((unit === "forms" || unit === "output-forms") && sub === "pre-population") unit = "other-settings";
+  // Notifications was briefly a top-level tab; old links keep working.
+  if (unit === "notifications") { unit = "other-settings"; sub = "notifications"; }
+  // Scheduling was briefly a tab of its own; it is now a card in Basic information.
+  if (unit === "scheduling") { unit = "basic-information"; sub = undefined; }
   // "output-forms" was the earlier name of the Forms tab; old links keep working.
   const unitTab = UNIT_SLUGS.indexOf(unit === "output-forms" ? "forms" : unit);
   if (unitTab < 0) return null;
@@ -1400,6 +1418,7 @@ function OutputFormPrototype({ flow }) {
   const [channel, setChannel] = useState(initialRoute?.channel ?? "pdf");
   // Report pre-population maps request fields to report fields, so both forms' reviews can touch it.
   const [prepop, setPrepop] = useState(initial.prepop);
+  const [notifications, setNotifications] = useState(NOTIFICATION_DEFAULTS);
 
   // Keep the address bar in step with the open tab (a history entry per change, so Back works)…
   useEffect(() => {
@@ -1625,6 +1644,8 @@ function OutputFormPrototype({ flow }) {
             prepop={prepop}
             setPrepop={setPrepop}
             onConfirmPrepopReview={confirmPrepopReview}
+            notifications={notifications}
+            setNotifications={setNotifications}
           />
         </div>
       </div>
@@ -1633,7 +1654,7 @@ function OutputFormPrototype({ flow }) {
       <HelpDrawer
         page={
           unitTab === 3
-            ? ["other-settings/agenda-columns", "other-settings/past-mdts-fields", "other-settings/pre-population"][otherTab]
+            ? ["other-settings/agenda-columns", "other-settings/past-mdts-fields", "other-settings/pre-population", null][otherTab]
             : unitTab === 0
                 ? "basic-information"
                 : null

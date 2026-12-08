@@ -1,4 +1,4 @@
-import { useState, useId } from "react";
+import { useState, useId, useRef, useEffect } from "react";
 import { motion, AnimatePresence, Reorder, useDragControls } from "framer-motion";
 import { X, Plus, Search, AlertCircle, AlertTriangle, CalendarDays, Video, Info } from "lucide-react";
 import { T } from "./tokens.js";
@@ -31,7 +31,7 @@ export function TypeChip({ children }) {
 // active tab bold primary with a 2px underline, the row sits on a 1px divider.
 export function CardTabs({ tabs, active, onChange, label }) {
   return (
-    <div role="tablist" aria-label={label} className="flex items-end" style={{ borderBottom: `1px solid ${T.border}` }}>
+    <div role="tablist" aria-label={label} className="flex items-stretch h-12" style={{ borderBottom: `1px solid ${T.border}` }}>
       {tabs.map(([key, text]) => {
         const on = key === active;
         return (
@@ -41,10 +41,10 @@ export function CardTabs({ tabs, active, onChange, label }) {
             role="tab"
             aria-selected={on}
             onClick={() => onChange(key)}
-            className="px-4 pt-2 pb-[9px] -mb-px text-[13px] leading-[1.2] uppercase whitespace-nowrap"
+            className="h-12 -mb-px px-4 flex items-center text-[13px] leading-[1.2] uppercase whitespace-nowrap"
             style={{ color: on ? T.primary : T.bodyText, fontWeight: on ? 700 : 400, borderBottom: `2px solid ${on ? T.primary : "transparent"}` }}
           >
-            {text}
+            <span>{text}</span>
           </button>
         );
       })}
@@ -166,8 +166,29 @@ function AgendaPreview({ columns, mode, setMode, highlight, removed, editing }) 
 
   return (
     <section className="bg-[var(--default-background)] rounded min-w-0" style={{ border: `1px solid ${T.cardBorder}` }}>
-      <CardTabs label="Preview mode" active={mode} onChange={setMode} tabs={[["extra", "Additional columns"], ["full", "Full agenda"]]} />
-      <div className="p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <h3 className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2]">Preview</h3>
+        <div role="group" aria-label="Preview mode" className="inline-flex rounded overflow-hidden" style={{ border: `1px solid ${T.gray400}` }}>
+          {[["extra", "Additional columns"], ["full", "Full agenda"]].map(([m, label], i) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={mode === m}
+              onClick={() => setMode(m)}
+              className="px-3 py-1.5 text-[14px]"
+              style={{
+                background: mode === m ? "var(--primary-10)" : "var(--default-background)",
+                color: mode === m ? "var(--primary-text)" : "var(--default-text)",
+                fontWeight: mode === m ? 600 : 400,
+                borderLeft: i ? `1px solid ${T.gray400}` : "none",
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="px-6 pb-6 pt-2">
         <p className="text-[13px] mb-3" style={{ color: T.muted }}>
           {removed.length
             ? "Struck-through columns disappear once you confirm the review."
@@ -284,7 +305,6 @@ export function EditRow({ k, n, isNew, onRemove, field, removed }) {
         <GripIcon />
       </button>
       <span className="flex-1 font-semibold text-[15px]" style={gone ? { textDecoration: "line-through", color: T.gray600 } : undefined}>{f.label}</span>
-      {isNew && <Chip bg="var(--primary-10)" fg="var(--primary-text)">New</Chip>}
       <TypeChip>{f.type}</TypeChip>
       <button type="button" aria-label={`Remove ${f.label}`} onClick={() => onRemove(k)} className="w-9 h-9 flex items-center justify-center rounded hover:bg-[var(--default-background)]" style={{ color: T.gray600 }}>
         <X size={16} />
@@ -293,8 +313,18 @@ export function EditRow({ k, n, isNew, onRemove, field, removed }) {
   );
 }
 
-export function FieldPicker({ available, onAdd, full, label = "Request form fields" }) {
+export function FieldPicker({ available, onAdd, full, label = "Request form fields", onClose }) {
   const [q, setQ] = useState("");
+  const ref = useRef(null);
+  // Floating dropdown: closes on Escape or a click outside it (the toggle button sits in the same wrapper).
+  useEffect(() => {
+    if (!onClose) return;
+    const down = (e) => { if (ref.current && !ref.current.parentElement.contains(e.target)) onClose(); };
+    const key = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
+  }, [onClose]);
   const list = available.filter((f) => f.label.toLowerCase().includes(q.toLowerCase()));
   const ok = list.filter((f) => !f.unsupported);
   const bad = list.filter((f) => f.unsupported);
@@ -303,7 +333,8 @@ export function FieldPicker({ available, onAdd, full, label = "Request form fiel
       initial={{ opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -4 }}
-      className="mt-1.5 bg-[var(--default-background)] rounded"
+      ref={ref}
+      className="absolute left-0 right-0 top-full z-30 mt-1.5 bg-[var(--default-background)] rounded"
       style={{ border: `1px solid ${T.gray400}`, boxShadow: "0 6px 18px rgba(0,37,50,.12)" }}
     >
       <div className="p-2.5" style={{ borderBottom: "1px solid var(--subtle-background)" }}>
@@ -468,7 +499,7 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
   };
 
   const status = editing ? (
-    <Chip bg="var(--primary-10)" fg="var(--primary-text)">Editing</Chip>
+    null
   ) : gone.length ? (
     <Chip bg={AMBER.chipBg} fg={AMBER.chipFg}>Change</Chip>
   ) : null;
@@ -499,6 +530,7 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
           )}
 
           {!editing && visible.length === 0 ? (
+            <>
             <div className="mt-5 px-4 py-6 rounded text-center" style={{ border: `1px dashed ${T.gray400}` }}>
               <p className="font-semibold">No additional columns yet</p>
               <p className="mt-1 mb-3.5 text-[14px]" style={{ color: T.muted }}>
@@ -506,6 +538,8 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
               </p>
               <Btn onClick={() => startEdit(true)}><Plus size={16} /> Add column</Btn>
             </div>
+            <SystemColumns />
+            </>
           ) : (
             <>
               {!editing && (
@@ -535,6 +569,7 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
 
               {editing && (
                 <>
+                  <div className="relative">
                   <button
                     type="button"
                     aria-expanded={picker}
@@ -550,10 +585,12 @@ export function AgendaColumns({ agenda, setAgenda, requestForm, onConfirmReview 
                       <FieldPicker
                         available={available}
                         full={full}
+                        onClose={() => setPicker(false)}
                         onAdd={(k) => setDraft((d) => [...d, k])}
                       />
                     )}
                   </AnimatePresence>
+                  </div>
                 </>
               )}
 

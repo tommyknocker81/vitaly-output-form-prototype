@@ -263,7 +263,7 @@ export default function Prepopulation({ prepop, setPrepop, onConfirmReview }) {
   const update = (id, patch) => setDraft((d) => d.map((m) => (m.id === id ? { ...m, ...patch } : m)));
 
   const status = editing ? (
-    <Chip bg="var(--primary-10)" fg="var(--primary-text)">Editing</Chip>
+    null
   ) : reviews.length ? (
     <Chip bg={AMBER.chipBg} fg={AMBER.chipFg}>Change</Chip>
   ) : visible.length ? null : (

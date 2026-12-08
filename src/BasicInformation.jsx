@@ -1,3 +1,4 @@
+import SchedulingCard from "./Scheduling.jsx";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -682,6 +683,7 @@ export default function BasicInformation({ sourceForms, outputForms, agenda, pre
             onRemove={(o) => setOrgs(orgs.filter((x) => x !== o))}
           />
           <RequestSubmissionCard orgs={orgs} mode={mode} setMode={setMode} selected={selected} setSelected={setSelected} />
+          <SchedulingCard />
         </div>
         <ActivationCard active={active} setActive={setActive} />
       </div>

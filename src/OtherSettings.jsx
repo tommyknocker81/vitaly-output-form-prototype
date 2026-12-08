@@ -3,6 +3,7 @@ import { motion, AnimatePresence, Reorder } from "framer-motion";
 import { Pencil, Plus, ChevronDown, FileText, History } from "lucide-react";
 import { T } from "./tokens.js";
 import Prepopulation from "./Prepopulation.jsx";
+import Notifications from "./Notifications.jsx";
 import { previewValue } from "./lorem.js";
 import { AgendaColumns, AMBER, Chip, TypeChip, Btn, EditRow, FieldPicker, UnavailableNotice, EditIconButton, CardTabs } from "./MeetingSettings.jsx";
 import { FORM_DIFFS, fieldByKey, versionOf, pastMdtFieldByKey, pastMdtFieldsFor } from "./formVersions.js";
@@ -10,7 +11,7 @@ import { FORM_DIFFS, fieldByKey, versionOf, pastMdtFieldByKey, pastMdtFieldsFor 
 // Care unit › Other settings: Agenda columns (moved from Meeting) and Past MDTs fields
 // (requirement 3 – Past MDTs fields configuration, VS-16817 / VS-16818).
 
-export const OTHER_TABS = ["Agenda columns", "Past MDTs fields", "Report form pre-population"];
+export const OTHER_TABS = ["Agenda columns", "Past MDTs fields", "Report form pre-population", "Notifications"];
 
 /* ------------------------------------------------ past MDTs preview data */
 
@@ -139,7 +140,7 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
   };
 
   const status = editing ? (
-    <Chip bg="var(--primary-10)" fg="var(--primary-text)">Editing</Chip>
+    null
   ) : removedInReview.length ? (
     <Chip bg={AMBER.chipBg} fg={AMBER.chipFg}>Change</Chip>
   ) : visible.length ? null : (
@@ -225,6 +226,7 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
 
               {editing && (
                 <>
+                  <div className="relative">
                   <button
                     type="button"
                     aria-expanded={picker}
@@ -240,10 +242,12 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
                         label="Report form fields"
                         available={available}
                         full={false}
+                        onClose={() => setPicker(false)}
                         onAdd={(k) => setDraft((d) => [...d, k])}
                       />
                     )}
                   </AnimatePresence>
+                  </div>
                   <p className="mt-3 text-[13px]" style={{ color: T.muted }}>
                     No limit on the number of fields; every data type can be shown.
                   </p>
@@ -270,9 +274,9 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
 
 /* ------------------------------------------------------------------ page */
 
-export default function OtherSettings({ tab, setTab, agenda, setAgenda, requestForm, onConfirmAgendaReview, pastMdt, setPastMdt, onConfirmPastMdtReview, prepop, setPrepop, onConfirmPrepopReview }) {
+export default function OtherSettings({ tab, setTab, agenda, setAgenda, requestForm, onConfirmAgendaReview, pastMdt, setPastMdt, onConfirmPastMdtReview, prepop, setPrepop, onConfirmPrepopReview, notifications, setNotifications }) {
   // A dot only while something critical is on screen: a pending review or a column whose field is gone.
-  const flags = [!!agenda.review || agenda.columns.some((k) => fieldByKey(k)?.retired), !!pastMdt.review, prepop.reviews.length > 0];
+  const flags = [!!agenda.review || agenda.columns.some((k) => fieldByKey(k)?.retired), !!pastMdt.review, prepop.reviews.length > 0, false];
   return (
     <main className="px-8 pt-6 pb-10">
       <h2 className="text-[22px] font-semibold leading-[1.2]">Other settings</h2>
@@ -295,8 +299,10 @@ export default function OtherSettings({ tab, setTab, agenda, setAgenda, requestF
           <AgendaColumns agenda={agenda} setAgenda={setAgenda} requestForm={requestForm} onConfirmReview={onConfirmAgendaReview} />
         ) : tab === 1 ? (
           <PastMdtFields pastMdt={pastMdt} setPastMdt={setPastMdt} onConfirmReview={onConfirmPastMdtReview} />
-        ) : (
+        ) : tab === 2 ? (
           <Prepopulation prepop={prepop} setPrepop={setPrepop} onConfirmReview={onConfirmPrepopReview} />
+        ) : (
+          <Notifications saved={notifications} setSaved={setNotifications} />
         )}
       </div>
     </main>
