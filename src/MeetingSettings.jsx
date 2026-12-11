@@ -1,6 +1,6 @@
 import { useState, useId, useRef, useEffect } from "react";
 import { motion, AnimatePresence, Reorder, useDragControls } from "framer-motion";
-import { X, Plus, Search, AlertCircle, AlertTriangle, CalendarDays, Video, Info } from "lucide-react";
+import { X, Plus, Search, AlertCircle, AlertTriangle, CalendarDays, Video, Info, FileQuestion } from "lucide-react";
 import { T } from "./tokens.js";
 import { previewValue } from "./lorem.js";
 import GripIcon from "./GripIcon.jsx";
@@ -13,6 +13,34 @@ import { columnFieldsFor, fieldByKey, versionOf, FORM_DIFFS } from "./formVersio
 export const MEETING_TABS = ["Meeting dates", "Video conferencing"];
 
 export const AMBER = { bg: "var(--warning-background)", border: "#FFB853", icon: "var(--warning-text)", chipBg: "var(--warning-background)", chipFg: "var(--warning-text)" };
+
+// Empty state for features that take their fields from a form that is not defined yet.
+// `missing` lists the forms that are not set: ["request"], ["report"] or both.
+export function FormMissing({ title, missing, onGoBasic }) {
+  const what = missing.map((m) => `${m} form`).join(" and ");
+  const plural = missing.length > 1;
+  return (
+    <section className="bg-[var(--default-background)] rounded" style={{ border: `1px solid ${T.cardBorder}`, margin: 1 }}>
+      {title && (
+        <div className="py-4 px-6">
+          <h3 className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2]">{title}</h3>
+        </div>
+      )}
+      <div className={`px-6 pb-6 ${title ? "" : "pt-6"}`}>
+        <div className="px-4 py-10 rounded text-center flex flex-col items-center" style={{ border: `1px dashed ${T.gray400}` }}>
+          <FileQuestion size={28} color={T.muted} aria-hidden="true" />
+          <p className="mt-3 font-semibold">
+            The {what} {plural ? "are" : "is"} not defined yet
+          </p>
+          <p className="mt-1 mb-4 max-w-[460px] text-[14px] leading-[1.5]" style={{ color: T.muted }}>
+            The fields come from the {what}, so they can't be configured yet. Define the {what} in Basic information first.
+          </p>
+          {onGoBasic && <Btn variant="outline" onClick={onGoBasic}>Go to Basic information</Btn>}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export function Chip({ bg, fg, children }) {
   return (

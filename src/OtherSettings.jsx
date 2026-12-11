@@ -5,7 +5,7 @@ import { T } from "./tokens.js";
 import Prepopulation from "./Prepopulation.jsx";
 import Notifications from "./Notifications.jsx";
 import { previewValue } from "./lorem.js";
-import { AgendaColumns, AMBER, Chip, TypeChip, Btn, EditRow, FieldPicker, UnavailableNotice, EditIconButton, CardTabs } from "./MeetingSettings.jsx";
+import { AgendaColumns, AMBER, Chip, TypeChip, Btn, EditRow, FieldPicker, UnavailableNotice, EditIconButton, CardTabs, FormMissing } from "./MeetingSettings.jsx";
 import { FORM_DIFFS, fieldByKey, versionOf, pastMdtFieldByKey, pastMdtFieldsFor } from "./formVersions.js";
 
 // Care unit › Other settings: Agenda columns (moved from Meeting) and Past MDTs fields
@@ -274,8 +274,11 @@ function PastMdtFields({ pastMdt, setPastMdt, onConfirmReview }) {
 
 /* ------------------------------------------------------------------ page */
 
-export default function OtherSettings({ tab, setTab, agenda, setAgenda, requestForm, onConfirmAgendaReview, pastMdt, setPastMdt, onConfirmPastMdtReview, prepop, setPrepop, onConfirmPrepopReview, notifications, setNotifications }) {
+export default function OtherSettings({ tab, setTab, agenda, setAgenda, requestForm, reportForm, onGoBasic, onConfirmAgendaReview, pastMdt, setPastMdt, onConfirmPastMdtReview, prepop, setPrepop, onConfirmPrepopReview, notifications, setNotifications }) {
   // A dot only while something critical is on screen: a pending review or a column whose field is gone.
+  // Which forms each tab takes its fields from; without them the tab shows an empty state.
+  const needs = [["request"], ["report"], ["request", "report"], []];
+  const missing = needs[tab].filter((f) => !(f === "request" ? requestForm : reportForm));
   const flags = [!!agenda.review || agenda.columns.some((k) => fieldByKey(k)?.retired), !!pastMdt.review, prepop.reviews.length > 0, false];
   return (
     <main className="px-8 pt-6 pb-10">
@@ -295,7 +298,9 @@ export default function OtherSettings({ tab, setTab, agenda, setAgenda, requestF
         ))}
       </div>
       <div className="mt-6">
-        {tab === 0 ? (
+        {missing.length > 0 ? (
+          <FormMissing title={OTHER_TABS[tab]} missing={missing} onGoBasic={onGoBasic} />
+        ) : tab === 0 ? (
           <AgendaColumns agenda={agenda} setAgenda={setAgenda} requestForm={requestForm} onConfirmReview={onConfirmAgendaReview} />
         ) : tab === 1 ? (
           <PastMdtFields pastMdt={pastMdt} setPastMdt={setPastMdt} onConfirmReview={onConfirmPastMdtReview} />

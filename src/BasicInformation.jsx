@@ -260,10 +260,14 @@ function FormPicker({ source, state, outputForms, agenda, prepop, pastMdt, onPic
       </div>
       <div ref={ref} className="relative flex items-center gap-1 text-[15px] leading-6">
         <img src={documentIcon} alt="" className="w-6 h-6" />
-        <span style={{ color: T.bodyText }}>{state.active}</span>
+        {state.active ? (
+          <span style={{ color: T.bodyText }}>{state.active}</span>
+        ) : (
+          <span style={{ color: T.muted }}>Not defined</span>
+        )}
         {!state.pending && (
           <button type="button" onClick={() => setOpen((o) => !o)} className="ml-1 hover:underline" style={{ color: T.primary }}>
-            Change
+            {state.active ? "Change" : "Select form"}
           </button>
         )}
         <AnimatePresence>
@@ -277,8 +281,8 @@ function FormPicker({ source, state, outputForms, agenda, prepop, pastMdt, onPic
               style={{ border: `1px solid ${T.border}` }}
             >
               {versions.map((v, i) => {
-                const current = i === activeIdx;
-                const older = i < activeIdx;
+                const current = state.active && i === activeIdx;
+                const older = state.active && i < activeIdx;
                 return (
                   <li key={v}>
                     <button
@@ -449,7 +453,7 @@ function ImpactDialog({ change, sourceForms, outputForms, agenda, prepop, pastMd
   );
 }
 
-function FormsCard({ sourceForms, outputForms, agenda, prepop, pastMdt, onStartChange, onCancelChange, onGoReview }) {
+function FormsCard({ sourceForms, outputForms, agenda, prepop, pastMdt, onStartChange, onDefine, onCancelChange, onGoReview }) {
   const [change, setChange] = useState(null);
   return (
     <Card title="Forms">
@@ -463,7 +467,7 @@ function FormsCard({ sourceForms, outputForms, agenda, prepop, pastMdt, onStartC
             agenda={agenda}
             prepop={prepop}
             pastMdt={pastMdt}
-            onPick={(target) => setChange({ source: src, target })}
+            onPick={(target) => (sourceForms[src].active ? setChange({ source: src, target }) : onDefine(src, target))}
             onCancel={onCancelChange}
             onGoReview={onGoReview}
           />
@@ -654,7 +658,7 @@ function ActivationCard({ active, setActive }) {
 
 /* -------------------------------------------------------------- page */
 
-export default function BasicInformation({ sourceForms, outputForms, agenda, prepop, pastMdt, onStartChange, onCancelChange, onGoReview }) {
+export default function BasicInformation({ sourceForms, outputForms, agenda, prepop, pastMdt, onStartChange, onDefine, onCancelChange, onGoReview }) {
   const [info, setInfo] = useState(INITIAL_INFO);
   const [orgs, setOrgs] = useState(INITIAL_ORGS);
   const [mode, setMode] = useState("all");
@@ -674,6 +678,7 @@ export default function BasicInformation({ sourceForms, outputForms, agenda, pre
             prepop={prepop}
             pastMdt={pastMdt}
             onStartChange={onStartChange}
+            onDefine={onDefine}
             onCancelChange={onCancelChange}
             onGoReview={onGoReview}
           />

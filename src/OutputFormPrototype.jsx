@@ -4,7 +4,7 @@ import { ChevronDown, ChevronLeft, Star, Bell, User, RotateCcw, AlertTriangle, C
 
 import { T } from "./tokens.js";
 import BasicInformation from "./BasicInformation.jsx";
-import MeetingSettings from "./MeetingSettings.jsx";
+import MeetingSettings, { FormMissing } from "./MeetingSettings.jsx";
 import { DEFAULTS as NOTIFICATION_DEFAULTS } from "./Notifications.jsx";
 import OtherSettings from "./OtherSettings.jsx";
 import HelpDrawer from "./HelpDrawer.jsx";
@@ -1340,6 +1340,16 @@ function initialState(flow) {
       review: null,
     },
   };
+  // No forms: a new care unit where the request and report forms are not chosen yet,
+  // so nothing that takes fields from them can be configured.
+  if (flow === "noforms") {
+    b = {
+      ...b,
+      sourceForms: { request: { active: null, pending: null }, report: { active: null, pending: null } },
+      agenda: { ...b.agenda, columns: [] },
+      pastMdt: { ...b.pastMdt, fields: [] },
+    };
+  }
   if (flow === "negative") {
     b = applyFormChange(b, "request", "CRC request form v2");
     b = applyFormChange(b, "report", "CRC report form v2");
@@ -1350,8 +1360,12 @@ function initialState(flow) {
 const FLOWS = [
   ["positive", "Positive flow"],
   ["negative", "Negative flow"],
+  ["noforms", "No forms"],
 ];
-const flowFromUrl = () => (new URLSearchParams(window.location.search).get("flow") === "negative" ? "negative" : "positive");
+const flowFromUrl = () => {
+  const f = new URLSearchParams(window.location.search).get("flow");
+  return f === "negative" || f === "noforms" ? f : "positive";
+};
 
 // Floating switch between the two scenarios. Switching starts the prototype over in that scenario.
 function FlowSwitch({ flow, setFlow }) {
@@ -1364,7 +1378,7 @@ function FlowSwitch({ flow, setFlow }) {
     >
       {FLOWS.map(([k, label]) => {
         const on = flow === k;
-        const dot = k === "positive" ? "#62A752" : "#FFB853";
+        const dot = k === "positive" ? "#62A752" : k === "negative" ? "#FFB853" : "#9AA5AB";
         return (
           <button
             key={k}
@@ -1390,7 +1404,7 @@ export default function OutputFormPrototypeRoot() {
   const setFlow = (f) => {
     if (f === flow) return;
     const url = new URL(window.location.href);
-    if (f === "negative") url.searchParams.set("flow", "negative");
+    if (f !== "positive") url.searchParams.set("flow", f);
     else url.searchParams.delete("flow");
     window.history.replaceState(null, "", url);
     setFlowState(f);
@@ -1476,6 +1490,9 @@ function OutputFormPrototype({ flow }) {
         return { ...f, sections: typeof upd === "function" ? upd(f.sections) : upd };
       })
     );
+
+  // Forms the output documents take their fields from; missing ones block the Forms tab.
+  const formsMissing = ["request", "report"].filter((f) => !sourceForms[f].active);
 
   const activate = (source, version) => {
     setSourceForms((sf) => ({ ...sf, [source]: { active: version, pending: null } }));
@@ -1609,12 +1626,16 @@ function OutputFormPrototype({ flow }) {
             prepop={prepop}
             pastMdt={pastMdt}
             onStartChange={startChange}
+            onDefine={activate}
             onCancelChange={cancelChange}
             onGoReview={goReview}
           />
         </div>
         <div className={unitTab === 1 ? "" : "hidden"}>
           <FormsPage>
+            {formsMissing.length > 0 ? (
+              <FormMissing missing={formsMissing} onGoBasic={() => setUnitTab(0)} />
+            ) : (
             <OutputFormEditor
               key={`${activeId}-${channel}`}
               form={activeForm}
@@ -1625,6 +1646,7 @@ function OutputFormPrototype({ flow }) {
               setSections={setSections}
               onPublish={publish}
             />
+            )}
           </FormsPage>
         </div>
         <div className={unitTab === 2 ? "" : "hidden"}>
@@ -1637,6 +1659,8 @@ function OutputFormPrototype({ flow }) {
             agenda={agenda}
             setAgenda={setAgenda}
             requestForm={sourceForms.request.active}
+            reportForm={sourceForms.report.active}
+            onGoBasic={() => setUnitTab(0)}
             onConfirmAgendaReview={confirmAgendaReview}
             pastMdt={pastMdt}
             setPastMdt={setPastMdt}
