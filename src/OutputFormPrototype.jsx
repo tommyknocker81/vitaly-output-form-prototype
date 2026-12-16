@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef, useMemo, createContext, useContext } from "react";
 import { motion, AnimatePresence, Reorder, useDragControls, LayoutGroup } from "framer-motion";
-import { ChevronDown, ChevronLeft, Star, Bell, User, RotateCcw, AlertTriangle, CheckCircle2, Moon, LogOut } from "lucide-react";
+import { ChevronDown, ChevronLeft, Star, Bell, User, RotateCcw, AlertTriangle, CheckCircle2, Moon, LogOut, Settings } from "lucide-react";
 
 import { T } from "./tokens.js";
 import BasicInformation from "./BasicInformation.jsx";
 import MeetingSettings, { FormMissing } from "./MeetingSettings.jsx";
 import { DEFAULTS as NOTIFICATION_DEFAULTS } from "./Notifications.jsx";
 import OtherSettings from "./OtherSettings.jsx";
+import AccountSettings, { INITIAL_PROFILE, fullName } from "./AccountSettings.jsx";
 import HelpDrawer from "./HelpDrawer.jsx";
 import GripIcon from "./GripIcon.jsx";
 import { SECTION_SOURCE, SOURCE_FORMS, FORM_DIFFS, versionOf, bumpVersion, impactOf, applyDiff, publishSections, agendaImpact, fieldByKey, prepopImpact, pastMdtImpact } from "./formVersions.js";
@@ -201,20 +202,21 @@ const NAV_ICONS = import.meta.glob("./nav/*.svg", { eager: true, query: "?url", 
 const navIcon = (n) => NAV_ICONS[`./nav/${String(n).padStart(2, "0")}.svg`];
 const NAV_ACTIVE = 7; // Care unit manager
 
-function NavItem({ n, active, bg = "#002532" }) {
+function NavItem({ n, active, bg = "#002532", onClick, title }) {
   return (
     <button
+      onClick={onClick}
       className="w-14 h-12 flex items-center justify-center transition-colors hover:brightness-150"
       style={{ background: active ? T.primary : bg }}
       aria-current={active ? "page" : undefined}
-      title={active ? "Care unit manager" : undefined}
+      title={title}
     >
       <img src={navIcon(n)} alt="" className="w-6 h-6" />
     </button>
   );
 }
 
-function SideNav() {
+function SideNav({ active, onOpenUnit }) {
   return (
     <aside className="w-14 shrink-0 sticky top-0 h-screen flex flex-col justify-between" style={{ background: "var(--inverse-background)" }}>
       <div>
@@ -222,7 +224,10 @@ function SideNav() {
           <img src={navIcon(0)} alt="OpenLine Vitaly" className="w-[25px] h-6" />
         </div>
         <nav>
-          {Array.from({ length: 11 }, (_, i) => <NavItem key={i} n={i + 1} active={i + 1 === NAV_ACTIVE} />)}
+          {Array.from({ length: 11 }, (_, i) => {
+            const unit = i + 1 === NAV_ACTIVE;
+            return <NavItem key={i} n={i + 1} active={unit && active} title={unit ? "Care unit manager" : undefined} onClick={unit ? onOpenUnit : undefined} />;
+          })}
         </nav>
       </div>
       <div>
@@ -233,10 +238,10 @@ function SideNav() {
   );
 }
 
-function TopHeader() {
+function TopHeader({ title, name, onOpenSettings }) {
   return (
     <header className="h-16 bg-[var(--default-background)] flex items-center justify-between px-8" style={{ borderBottom: `1px solid ${T.border}` }}>
-      <h1 className="text-[22px] font-semibold" style={{ color: T.bodyText }}>Care unit manager</h1>
+      <h1 className="text-[22px] font-semibold" style={{ color: T.bodyText }}>{title}</h1>
       <div className="flex items-center gap-6">
         <Star size={22} fill={T.primary} color={T.primary} />
         <span className="relative">
@@ -244,7 +249,7 @@ function TopHeader() {
           <span className="absolute -top-0.5 right-0 w-1.5 h-1.5 rounded-full" style={{ background: T.danger }} />
         </span>
         <span className="w-px h-6" style={{ background: T.border }} />
-        <ProfileMenu />
+        <ProfileMenu name={name} onOpenSettings={onOpenSettings} />
       </div>
     </header>
   );
@@ -260,7 +265,7 @@ function useTheme() {
   return [dark, setDark];
 }
 
-function ProfileMenu() {
+function ProfileMenu({ name, onOpenSettings }) {
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useTheme();
   const ref = useRef(null);
@@ -278,7 +283,7 @@ function ProfileMenu() {
         <span className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "var(--avatar-background)" }}>
           <User size={18} color={T.primary} fill={T.primary} />
         </span>
-        <span className="text-[14px] font-semibold" style={{ color: T.bodyText }}>Prof.Dr.Muller</span>
+        <span className="max-w-[160px] truncate text-[14px] font-semibold" style={{ color: T.bodyText }}>{name}</span>
         <motion.span animate={{ rotate: open ? 180 : 0 }} className="flex"><ChevronDown size={18} color={T.primary} /></motion.span>
       </button>
       <AnimatePresence>
@@ -293,7 +298,7 @@ function ProfileMenu() {
             style={{ background: "var(--default-background)", border: `1px solid ${T.border}` }}
           >
             <div className="px-4 py-2.5" style={{ borderBottom: `1px solid ${T.border}` }}>
-              <p className="text-[14px] font-semibold" style={{ color: T.bodyText }}>Prof. Dr. Johan Muller</p>
+              <p className="text-[14px] font-semibold" style={{ color: T.bodyText }}>{name}</p>
               <p className="text-[13px]" style={{ color: T.muted }}>Care unit manager</p>
             </div>
             <div
@@ -309,6 +314,9 @@ function ProfileMenu() {
               </span>
               <span className="pointer-events-none"><Toggle checked={dark} onChange={() => {}} label="Dark mode" /></span>
             </div>
+            <button type="button" role="menuitem" onClick={() => { setOpen(false); onOpenSettings(); }} className="w-full flex items-center gap-2 px-4 py-2.5 text-[14px] text-left hover:bg-[var(--primary-5)]" style={{ color: T.bodyText }}>
+              <Settings size={16} color={T.primary} /> Settings
+            </button>
             <button type="button" role="menuitem" className="w-full flex items-center gap-2 px-4 py-2.5 text-[14px] text-left hover:bg-[var(--primary-5)]" style={{ color: T.bodyText }}>
               <LogOut size={16} color={T.primary} /> Log out
             </button>
@@ -1227,10 +1235,12 @@ function FormsPage({ children }) {
 // Every tab has its own link, e.g. #/other-settings/past-mdts-fields, #/other-settings/pre-population or #/forms/gp-letter/emr.
 const UNIT_SLUGS = ["basic-information", "forms", "meeting", "other-settings", null, "scheduling"];
 const MEETING_SLUGS = ["meeting-dates", "video-conferencing"];
+const ACCOUNT_SLUGS = ["profile", "language", "password", "notifications"];
 const OTHER_SLUGS = ["agenda-columns", "past-mdts-fields", "pre-population", "notifications"];
 
 function routeFromHash(hash = window.location.hash) {
   let [unit, sub] = hash.replace(/^#\/?/, "").split("/");
+  if (unit === "account-settings") return { account: Math.max(0, ACCOUNT_SLUGS.indexOf(sub)) };
   // Agenda columns used to live under Meeting; old links keep working.
   if (unit === "meeting" && sub === "agenda-columns") unit = "other-settings";
   // Pre-population used to live under Forms; old links keep working.
@@ -1244,6 +1254,7 @@ function routeFromHash(hash = window.location.hash) {
   if (unitTab < 0) return null;
   const channel = hash.split("/")[3];
   return {
+    account: null,
     unitTab,
     meetingTab: unitTab === 2 ? Math.max(0, MEETING_SLUGS.indexOf(sub)) : undefined,
     otherTab: unitTab === 3 ? Math.max(0, OTHER_SLUGS.indexOf(sub)) : undefined,
@@ -1433,21 +1444,28 @@ function OutputFormPrototype({ flow }) {
   // Report pre-population maps request fields to report fields, so both forms' reviews can touch it.
   const [prepop, setPrepop] = useState(initial.prepop);
   const [notifications, setNotifications] = useState(NOTIFICATION_DEFAULTS);
+  // Account settings (profile menu › Settings): null = closed, otherwise the open tab.
+  const [account, setAccount] = useState(initialRoute?.account ?? null);
+  const [profile, setProfile] = useState(INITIAL_PROFILE);
+  const [language, setLanguage] = useState("English (United Kingdom)");
+  const [ownNotifications, setOwnNotifications] = useState({});
 
   // Keep the address bar in step with the open tab (a history entry per change, so Back works)…
   useEffect(() => {
-    const h = hashFor(unitTab, meetingTab, activeId, channel, otherTab);
+    const h = account !== null ? `#/account-settings/${ACCOUNT_SLUGS[account]}` : hashFor(unitTab, meetingTab, activeId, channel, otherTab);
     if (window.location.hash !== h) {
       if (window.location.hash) window.history.pushState(null, "", h);
       else window.history.replaceState(null, "", h);
     }
-  }, [unitTab, meetingTab, activeId, channel, otherTab]);
+  }, [account, unitTab, meetingTab, activeId, channel, otherTab]);
 
   // …and follow the address bar when it changes (Back/Forward, a pasted link).
   useEffect(() => {
     const onNav = () => {
       const r = routeFromHash();
       if (!r) return;
+      setAccount(r.account);
+      if (r.account !== null) return;
       setUnitTab(r.unitTab);
       if (r.meetingTab !== undefined) setMeetingTab(r.meetingTab);
       if (r.otherTab !== undefined) setOtherTab(r.otherTab);
@@ -1608,9 +1626,25 @@ function OutputFormPrototype({ flow }) {
 
   return (
     <div className="min-h-screen flex" style={{ fontFamily: T.fontFamily, color: T.bodyText, background: T.light }}>
-      <SideNav />
+      <SideNav active={account === null} onOpenUnit={() => setAccount(null)} />
       <div className="flex-1 min-w-0">
-        <TopHeader />
+        <TopHeader title={account === null ? "Care unit manager" : "Account settings"} name={fullName(profile)} onOpenSettings={() => setAccount(0)} />
+        {account !== null && (
+          <AccountSettings
+            tab={account}
+            setTab={setAccount}
+            profile={profile}
+            setProfile={setProfile}
+            language={language}
+            setLanguage={setLanguage}
+            unitNotifications={notifications}
+            ownNotifications={ownNotifications}
+            setOwnNotifications={setOwnNotifications}
+            notify={setToast}
+          />
+        )}
+        {/* The care unit stays mounted behind Account settings, so nothing is lost on the way back. */}
+        <div className={account === null ? "" : "hidden"}>
         <UnitHeader
           activeTab={unitTab}
           onChange={setUnitTab}
@@ -1672,12 +1706,15 @@ function OutputFormPrototype({ flow }) {
             setNotifications={setNotifications}
           />
         </div>
+        </div>
       </div>
 
       {/* Page documentation; only pages with an entry in pageDocs.js get the button. */}
       <HelpDrawer
         page={
-          unitTab === 3
+          account !== null
+            ? null
+            : unitTab === 3
             ? ["other-settings/agenda-columns", "other-settings/past-mdts-fields", "other-settings/pre-population", null][otherTab]
             : unitTab === 0
                 ? "basic-information"

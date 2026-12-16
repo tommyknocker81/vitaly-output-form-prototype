@@ -35,8 +35,6 @@ export const DEFAULTS = {
   flag: [0, 0, 0, 0, 0],
 };
 
-const same = (a, b) => Object.keys(a).every((k) => a[k].every((v, i) => v === b[k][i]));
-
 // Design-system checkbox ("checkbox-input"): 16px, 2px radius, primary when checked.
 function Checkbox({ checked, onChange, label }) {
   return (
@@ -62,89 +60,97 @@ const line = { borderBottom: `1px solid ${T.gray400}` };
 const firstCol = { ...line, borderRight: `1px solid ${T.gray400}` };
 
 export default function Notifications({ saved, setSaved }) {
+  return (
+    <div>
+      <p className="mb-6 text-[15px]" style={{ color: T.muted }}>
+        Choose which roles receive an email for each event. Users can still turn off emails in their Account settings.
+      </p>
+      <EmailNotificationsCard saved={saved} onSave={setSaved} defaults={DEFAULTS} resetLabel="Reset to default" />
+    </div>
+  );
+}
+
+// The notification × role table with view and edit mode. Shared with Account settings › Notifications, which
+// passes the user's own rows and roles, and `allowed`: cells outside it can't be switched on and stay "—".
+export function EmailNotificationsCard({ saved, onSave, defaults, resetLabel, rows: items = NOTIFICATIONS, roles = ROLES.map((_, i) => i), allowed }) {
   const [draft, setDraft] = useState(saved);
   const [editing, setEditing] = useState(false);
   const rows = editing ? draft : saved;
+  const isDefault = items.every((n) => roles.every((i) => !!draft[n.key][i] === !!defaults[n.key][i]));
 
   const toggle = (key, i) =>
     setDraft((d) => ({ ...d, [key]: d[key].map((v, j) => (j === i ? (v ? 0 : 1) : v)) }));
   const startEdit = () => { setDraft(saved); setEditing(true); };
-  const save = () => { setSaved(draft); setEditing(false); };
+  const save = () => { onSave(draft); setEditing(false); };
 
   return (
-    <div>
-      <p className="mb-6 text-[15px]" style={{ color: T.muted }}>
-        Choose which roles receive an email for each event. Users can still turn off emails in their personal settings.
-      </p>
+    <section
+      className="bg-[var(--default-background)] rounded"
+      style={{ border: editing ? `2px solid ${T.primary}` : `1px solid ${T.cardBorder}`, margin: editing ? 0 : 1 }}
+      aria-labelledby="notif-h"
+    >
+      <div className="flex items-center justify-between gap-3 py-4 px-6">
+        <h3 id="notif-h" className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2]">Email notifications</h3>
+        {!editing && <EditIconButton label="Edit email notifications" onClick={startEdit} />}
+      </div>
 
-      <section
-        className="bg-[var(--default-background)] rounded"
-        style={{ border: editing ? `2px solid ${T.primary}` : `1px solid ${T.cardBorder}`, margin: editing ? 0 : 1 }}
-        aria-labelledby="notif-h"
-      >
-        <div className="flex items-center justify-between gap-3 py-4 px-6">
-          <h3 id="notif-h" className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2]">Email notifications</h3>
-          {!editing && <EditIconButton label="Edit email notifications" onClick={startEdit} />}
-        </div>
+      <div className="px-6 pb-6 pt-0">
 
-        <div className="px-6 pb-6 pt-0">
-
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left" style={{ color: T.bodyText }}>
-              <thead>
-                <tr>
-                  <th scope="col" className={`${cell} !pl-0 font-semibold min-w-[180px] lg:min-w-[300px] sticky left-0 z-10 bg-[var(--default-background)]`} style={firstCol}>Notification</th>
-                  {ROLES.map((r) => (
-                    <th key={r} scope="col" className={`${cell} font-semibold text-center !px-2 lg:!px-4 w-[84px] lg:w-[140px] leading-[1.25] lg:whitespace-nowrap`} style={line}>{r}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {NOTIFICATIONS.map((n) => (
-                  <tr key={n.key} className="group hover:bg-[var(--hover-background)]">
-                    <th scope="row" className={`${cell} !pl-0 pr-3 font-normal sticky left-0 z-10 bg-[var(--default-background)] group-hover:bg-[var(--hover-background)]`} style={firstCol}>
-                      <div className="font-semibold">{n.label}</div>
-                      <div className="text-[13px] leading-[1.3]" style={{ color: T.muted }}>{n.hint}</div>
-                    </th>
-                    {ROLES.map((r, i) => {
-                      const on = !!rows[n.key][i];
-                      return (
-                        <td key={r} className={`${cell} text-center !px-2 lg:!px-4`} style={line}>
-                          {editing ? (
-                            <Checkbox checked={on} onChange={() => toggle(n.key, i)} label={`${n.label}: email ${r}`} />
-                          ) : on ? (
-                            <Check size={18} strokeWidth={2.5} color={T.primary} className="inline" aria-label="Gets an email" />
-                          ) : (
-                            <span style={{ color: T.gray400 }} aria-label="No email">—</span>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left" style={{ color: T.bodyText }}>
+            <thead>
+              <tr>
+                <th scope="col" className={`${cell} !pl-0 font-semibold min-w-[180px] lg:min-w-[300px] sticky left-0 z-10 bg-[var(--default-background)]`} style={firstCol}>Notification</th>
+                {roles.map((i) => (
+                  <th key={i} scope="col" className={`${cell} font-semibold text-center !px-2 lg:!px-4 w-[84px] lg:w-[140px] leading-[1.25] lg:whitespace-nowrap`} style={line}>{ROLES[i]}</th>
                 ))}
-              </tbody>
-            </table>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((n) => (
+                <tr key={n.key} className="group hover:bg-[var(--hover-background)]">
+                  <th scope="row" className={`${cell} !pl-0 pr-3 font-normal sticky left-0 z-10 bg-[var(--default-background)] group-hover:bg-[var(--hover-background)]`} style={firstCol}>
+                    <div className="font-semibold">{n.label}</div>
+                    <div className="text-[13px] leading-[1.3]" style={{ color: T.muted }}>{n.hint}</div>
+                  </th>
+                  {roles.map((i) => {
+                    const on = !!rows[n.key][i];
+                    return (
+                      <td key={i} className={`${cell} text-center !px-2 lg:!px-4`} style={line}>
+                        {editing && (!allowed || allowed[n.key][i]) ? (
+                          <Checkbox checked={on} onChange={() => toggle(n.key, i)} label={`${n.label}: email ${ROLES[i]}`} />
+                        ) : on ? (
+                          <Check size={18} strokeWidth={2.5} color={T.primary} className="inline" aria-label="Gets an email" />
+                        ) : (
+                          <span style={{ color: T.gray400 }} aria-label="No email">—</span>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {editing && (
+        <div className="flex items-center justify-between gap-2.5 px-6 py-4 rounded-b" style={{ borderTop: `1px solid ${T.border}`, background: "var(--page-background)" }}>
+          <button
+            type="button"
+            onClick={() => setDraft(defaults)}
+            disabled={isDefault}
+            className="text-[15px] disabled:opacity-40 disabled:cursor-not-allowed"
+            style={{ color: T.primary }}
+          >
+            {resetLabel}
+          </button>
+          <div className="flex gap-2.5">
+            <Btn variant="secondary" onClick={() => setEditing(false)}>Cancel</Btn>
+            <Btn onClick={save}>Save</Btn>
           </div>
         </div>
-
-        {editing && (
-          <div className="flex items-center justify-between gap-2.5 px-6 py-4 rounded-b" style={{ borderTop: `1px solid ${T.border}`, background: "var(--page-background)" }}>
-            <button
-              type="button"
-              onClick={() => setDraft(DEFAULTS)}
-              disabled={same(draft, DEFAULTS)}
-              className="text-[15px] disabled:opacity-40 disabled:cursor-not-allowed"
-              style={{ color: T.primary }}
-            >
-              Reset to default
-            </button>
-            <div className="flex gap-2.5">
-              <Btn variant="secondary" onClick={() => setEditing(false)}>Cancel</Btn>
-              <Btn onClick={save}>Save</Btn>
-            </div>
-          </div>
-        )}
-      </section>
-    </div>
+      )}
+    </section>
   );
 }
