@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useMemo, createContext, useContext } from "react";
 import { motion, AnimatePresence, Reorder, useDragControls, LayoutGroup } from "framer-motion";
-import { ChevronDown, ChevronLeft, Star, Bell, User, RotateCcw, AlertTriangle, CheckCircle2, Moon, LogOut, Settings } from "lucide-react";
+import { ChevronDown, ChevronLeft, Star, Bell, User, RotateCcw, AlertTriangle, CheckCircle2, Moon, LogOut, Settings, MonitorOff } from "lucide-react";
 
 import { T } from "./tokens.js";
 import BasicInformation from "./BasicInformation.jsx";
-import MeetingSettings, { FormMissing } from "./MeetingSettings.jsx";
+import MeetingSettings, { Btn, FormMissing } from "./MeetingSettings.jsx";
 import { DEFAULTS as NOTIFICATION_DEFAULTS } from "./Notifications.jsx";
 import OtherSettings from "./OtherSettings.jsx";
 import AccountSettings, { INITIAL_PROFILE, fullName } from "./AccountSettings.jsx";
@@ -201,40 +201,74 @@ function Toggle({ checked, onChange, label }) {
 const NAV_ICONS = import.meta.glob("./nav/*.svg", { eager: true, query: "?url", import: "default" });
 const navIcon = (n) => NAV_ICONS[`./nav/${String(n).padStart(2, "0")}.svg`];
 const NAV_ACTIVE = 7; // Care unit manager
+// Page names follow the Figma icon names; the design has no labels for them yet.
+const NAV_PAGES = [
+  { n: 1, slug: "patient-search", label: "Patient search" },
+  { n: 2, slug: "requests", label: "Requests" },
+  { n: 3, slug: "subcategories", label: "Subcategories" },
+  { n: 4, slug: "calendar", label: "Calendar" },
+  { n: 5, slug: "board", label: "Board" },
+  { n: 6, slug: "notifications", label: "Notifications" },
+  { n: NAV_ACTIVE, slug: null, label: "Care unit manager" },
+  { n: 8, slug: "list", label: "List" },
+  { n: 9, slug: "users", label: "Users" },
+  { n: 10, slug: "system", label: "System" },
+  { n: 11, slug: "reports", label: "Reports" },
+  { n: 12, slug: "history", label: "History" },
+];
 
-function NavItem({ n, active, bg = "#002532", onClick, title }) {
+function NavItem({ n, label, active, expanded, bg = "#002532", flip, ...props }) {
   return (
     <button
-      onClick={onClick}
-      className="w-14 h-12 flex items-center justify-center transition-colors hover:brightness-150"
+      type="button"
+      className="w-full h-12 px-4 flex items-center gap-4 transition-colors hover:brightness-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
       style={{ background: active ? T.primary : bg }}
       aria-current={active ? "page" : undefined}
-      title={title}
+      aria-label={label}
+      title={expanded ? undefined : label}
+      {...props}
     >
-      <img src={navIcon(n)} alt="" className="w-6 h-6" />
+      <img src={navIcon(n)} alt="" className={`w-6 h-6 shrink-0 ${flip ? "rotate-180" : ""}`} />
+      {expanded && <span className="text-[15px] text-white whitespace-nowrap">{label}</span>}
     </button>
   );
 }
 
-function SideNav({ active, onOpenUnit }) {
+// `current` is the open page's slug, null for the care unit, or undefined when none applies (Account settings).
+function SideNav({ current, onOpen }) {
+  const [expanded, setExpanded] = useState(false);
+  const item = (p) => <NavItem key={p.n} n={p.n} label={p.label} expanded={expanded} active={current === p.slug} onClick={() => onOpen(p.slug)} />;
   return (
-    <aside className="w-14 shrink-0 sticky top-0 h-screen flex flex-col justify-between" style={{ background: "var(--inverse-background)" }}>
+    <aside className={`${expanded ? "w-60" : "w-14"} shrink-0 sticky top-0 h-screen flex flex-col justify-between overflow-y-auto overflow-x-hidden transition-[width] duration-200`} style={{ background: "#002532" }}>
       <div>
         <div className="h-[108px] px-4 pt-6">
           <img src={navIcon(0)} alt="OpenLine Vitaly" className="w-[25px] h-6" />
         </div>
-        <nav>
-          {Array.from({ length: 11 }, (_, i) => {
-            const unit = i + 1 === NAV_ACTIVE;
-            return <NavItem key={i} n={i + 1} active={unit && active} title={unit ? "Care unit manager" : undefined} onClick={unit ? onOpenUnit : undefined} />;
-          })}
-        </nav>
+        <nav aria-label="Main">{NAV_PAGES.slice(0, 11).map(item)}</nav>
       </div>
       <div>
-        <NavItem n={12} />
-        <NavItem n={13} bg="#001922" />
+        {item(NAV_PAGES[11])}
+        <NavItem n={13} bg="#001922" label={expanded ? "Collapse menu" : "Expand menu"} expanded={expanded} flip={expanded} aria-expanded={expanded} onClick={() => setExpanded((e) => !e)} />
       </div>
     </aside>
+  );
+}
+
+// Empty state for the navigation items that are not part of this prototype.
+function NoPrototype({ page, onOpenUnit }) {
+  return (
+    <main className="p-6">
+      <section className="p-6 rounded bg-[var(--default-background)]" style={{ border: `1px solid ${T.cardBorder}` }}>
+        <div className="px-4 py-16 rounded text-center flex flex-col items-center" style={{ border: `1px dashed ${T.gray400}` }}>
+          <MonitorOff size={28} color={T.muted} aria-hidden="true" />
+          <p className="mt-3 font-semibold">No prototype for this page yet</p>
+          <p className="mt-1 mb-4 max-w-[460px] text-[14px] leading-[1.5]" style={{ color: T.muted }}>
+            {page.label} is not part of this prototype. You can explore Care unit manager instead.
+          </p>
+          <Btn variant="outline" onClick={onOpenUnit}>Go to Care unit manager</Btn>
+        </div>
+      </section>
+    </main>
   );
 }
 
@@ -1240,7 +1274,8 @@ const OTHER_SLUGS = ["agenda-columns", "past-mdts-fields", "pre-population", "no
 
 function routeFromHash(hash = window.location.hash) {
   let [unit, sub] = hash.replace(/^#\/?/, "").split("/");
-  if (unit === "account-settings") return { account: Math.max(0, ACCOUNT_SLUGS.indexOf(sub)) };
+  if (unit === "page") return NAV_PAGES.some((p) => p.slug && p.slug === sub) ? { account: null, page: sub } : null;
+  if (unit === "account-settings") return { page: null, account: Math.max(0, ACCOUNT_SLUGS.indexOf(sub)) };
   // Agenda columns used to live under Meeting; old links keep working.
   if (unit === "meeting" && sub === "agenda-columns") unit = "other-settings";
   // Pre-population used to live under Forms; old links keep working.
@@ -1255,6 +1290,7 @@ function routeFromHash(hash = window.location.hash) {
   const channel = hash.split("/")[3];
   return {
     account: null,
+    page: null,
     unitTab,
     meetingTab: unitTab === 2 ? Math.max(0, MEETING_SLUGS.indexOf(sub)) : undefined,
     otherTab: unitTab === 3 ? Math.max(0, OTHER_SLUGS.indexOf(sub)) : undefined,
@@ -1446,18 +1482,22 @@ function OutputFormPrototype({ flow }) {
   const [notifications, setNotifications] = useState(NOTIFICATION_DEFAULTS);
   // Account settings (profile menu › Settings): null = closed, otherwise the open tab.
   const [account, setAccount] = useState(initialRoute?.account ?? null);
+  // Navigation item without a prototype: its slug, or null.
+  const [page, setPage] = useState(initialRoute?.page ?? null);
+  const openPage = (slug) => { setAccount(null); setPage(slug); };
+  const inUnit = account === null && page === null;
   const [profile, setProfile] = useState(INITIAL_PROFILE);
   const [language, setLanguage] = useState("English (United Kingdom)");
   const [ownNotifications, setOwnNotifications] = useState({});
 
   // Keep the address bar in step with the open tab (a history entry per change, so Back works)…
   useEffect(() => {
-    const h = account !== null ? `#/account-settings/${ACCOUNT_SLUGS[account]}` : hashFor(unitTab, meetingTab, activeId, channel, otherTab);
+    const h = page !== null ? `#/page/${page}` : account !== null ? `#/account-settings/${ACCOUNT_SLUGS[account]}` : hashFor(unitTab, meetingTab, activeId, channel, otherTab);
     if (window.location.hash !== h) {
       if (window.location.hash) window.history.pushState(null, "", h);
       else window.history.replaceState(null, "", h);
     }
-  }, [account, unitTab, meetingTab, activeId, channel, otherTab]);
+  }, [page, account, unitTab, meetingTab, activeId, channel, otherTab]);
 
   // …and follow the address bar when it changes (Back/Forward, a pasted link).
   useEffect(() => {
@@ -1465,7 +1505,8 @@ function OutputFormPrototype({ flow }) {
       const r = routeFromHash();
       if (!r) return;
       setAccount(r.account);
-      if (r.account !== null) return;
+      setPage(r.page);
+      if (r.account !== null || r.page !== null) return;
       setUnitTab(r.unitTab);
       if (r.meetingTab !== undefined) setMeetingTab(r.meetingTab);
       if (r.otherTab !== undefined) setOtherTab(r.otherTab);
@@ -1626,9 +1667,10 @@ function OutputFormPrototype({ flow }) {
 
   return (
     <div className="min-h-screen flex" style={{ fontFamily: T.fontFamily, color: T.bodyText, background: T.light }}>
-      <SideNav active={account === null} onOpenUnit={() => setAccount(null)} />
+      <SideNav current={account !== null ? undefined : page} onOpen={openPage} />
       <div className="flex-1 min-w-0">
-        <TopHeader title={account === null ? "Care unit manager" : "Account settings"} name={fullName(profile)} onOpenSettings={() => setAccount(0)} />
+        <TopHeader title={account !== null ? "Account settings" : NAV_PAGES.find((p) => p.slug === page).label} name={fullName(profile)} onOpenSettings={() => { setPage(null); setAccount(0); }} />
+        {page !== null && <NoPrototype page={NAV_PAGES.find((p) => p.slug === page)} onOpenUnit={() => openPage(null)} />}
         {account !== null && (
           <AccountSettings
             tab={account}
@@ -1644,7 +1686,7 @@ function OutputFormPrototype({ flow }) {
           />
         )}
         {/* The care unit stays mounted behind Account settings, so nothing is lost on the way back. */}
-        <div className={account === null ? "" : "hidden"}>
+        <div className={inUnit ? "" : "hidden"}>
         <UnitHeader
           activeTab={unitTab}
           onChange={setUnitTab}
@@ -1712,7 +1754,7 @@ function OutputFormPrototype({ flow }) {
       {/* Page documentation; only pages with an entry in pageDocs.js get the button. */}
       <HelpDrawer
         page={
-          account !== null
+          !inUnit
             ? null
             : unitTab === 3
             ? ["other-settings/agenda-columns", "other-settings/past-mdts-fields", "other-settings/pre-population", null][otherTab]

@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { ChevronDown, X } from "lucide-react";
 import { T } from "./tokens.js";
 import { Btn } from "./MeetingSettings.jsx";
-import { ROLES, NOTIFICATIONS, EmailNotificationsCard } from "./Notifications.jsx";
+import { ROLES, NOTIFICATIONS, DEFAULTS, EmailNotificationsCard } from "./Notifications.jsx";
 
 // Account settings, opened from the profile menu (top right) › Settings.
 // Profile, Language and Password follow the current product screens. Notifications is the user's
@@ -26,8 +26,15 @@ export const fullName = (p) => [p.title, p.firstName, p.lastName].filter(Boolean
 const JOB_TITLES = ["Oncology", "Surgery-general", "Radiology", "Pathology", "Cardiology", "Nurse specialist"];
 const LANGUAGES = ["English (United Kingdom)", "Nederlands (Nederland)", "Français (Belgique)", "Deutsch (Deutschland)"];
 
-// The example user's roles in this care unit, as indexes into ROLES.
-const MY_ROLES = [1, 2]; // Scheduler, Member
+// The example user's care units. Cardiology is the one configured in Care unit manager in this prototype;
+// Oncology has its own (fixed) settings.
+const ONCOLOGY = { ...DEFAULTS, agenda: [0, 0, 1, 0, 1], meeting_cancelled: [0, 0, 1, 0, 1] };
+const CARE_UNITS = [
+  { id: "cardiology", name: "Cardiology" },
+  { id: "oncology", name: "Oncology", settings: ONCOLOGY },
+];
+// The example user's roles per care unit, as indexes into ROLES.
+const MY_ROLES = { cardiology: [1, 2], oncology: [0, 4] };
 
 // The care unit decides which role gets which email; the user can only turn those off (or back on).
 // `own` holds the ones the user turned off, by "notification.role". Everything else follows the care unit.
@@ -204,34 +211,50 @@ function Password({ notify }) {
   );
 }
 
-function MyNotifications({ unit, own, setOwn, notify }) {
+function UnitNotifications({ name, unit, myRoles, own, setOwn, notify }) {
   // Only what applies to this user: rows and role columns without any email are left out.
-  const rows = NOTIFICATIONS.filter((n) => MY_ROLES.some((i) => unit[n.key][i]));
-  const roles = MY_ROLES.filter((i) => rows.some((n) => unit[n.key][i]));
+  const rows = NOTIFICATIONS.filter((n) => myRoles.some((i) => unit[n.key][i]));
+  const roles = myRoles.filter((i) => rows.some((n) => unit[n.key][i]));
+  if (!rows.length) return null;
   const save = (draft) => {
     const off = rows.flatMap((n) => roles.filter((i) => unit[n.key][i] && !draft[n.key][i]).map((i) => [`${n.key}.${i}`, true]));
     setOwn(Object.fromEntries(off));
-    notify("Notification settings updated.");
+    notify(`${name}: notification settings updated.`);
   };
+  return (
+    <EmailNotificationsCard
+      title={`${name} – Email notifications`}
+      saved={effective(unit, own)}
+      onSave={save}
+      defaults={effective(unit, {})}
+      resetLabel="Reset to care unit default"
+      rows={rows}
+      roles={roles}
+      allowed={unit}
+    />
+  );
+}
 
+function MyNotifications({ unit, own, setOwn, notify }) {
+  const cards = CARE_UNITS.map((u) => (
+    <UnitNotifications
+      key={u.id}
+      name={u.name}
+      unit={u.settings ?? unit}
+      myRoles={MY_ROLES[u.id]}
+      own={own[u.id] ?? {}}
+      setOwn={(o) => setOwn({ ...own, [u.id]: o })}
+      notify={notify}
+    />
+  ));
   return (
     <div className="pt-2">
       <p className="mb-6 text-[15px]" style={{ color: T.muted }}>
-        {rows.length
-          ? "Choose which emails you receive for each of your roles in this care unit. In-app notifications are always on."
-          : "There are no email notifications for your roles in this care unit."}
+        Choose which emails you receive for each of your roles in each care unit. In-app notifications are always on.
       </p>
-      {rows.length > 0 && (
-        <EmailNotificationsCard
-          saved={effective(unit, own)}
-          onSave={save}
-          defaults={effective(unit, {})}
-          resetLabel="Reset to care unit default"
-          rows={rows}
-          roles={roles}
-          allowed={unit}
-        />
-      )}
+      <div className="flex flex-col gap-6">
+        {cards}
+      </div>
     </div>
   );
 }

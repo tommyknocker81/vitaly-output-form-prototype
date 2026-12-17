@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useId } from "react";
 import { Check } from "lucide-react";
 import { T } from "./tokens.js";
 import { Btn, EditIconButton } from "./MeetingSettings.jsx";
@@ -72,7 +72,8 @@ export default function Notifications({ saved, setSaved }) {
 
 // The notification × role table with view and edit mode. Shared with Account settings › Notifications, which
 // passes the user's own rows and roles, and `allowed`: cells outside it can't be switched on and stay "—".
-export function EmailNotificationsCard({ saved, onSave, defaults, resetLabel, rows: items = NOTIFICATIONS, roles = ROLES.map((_, i) => i), allowed }) {
+export function EmailNotificationsCard({ title = "Email notifications", saved, onSave, defaults, resetLabel, rows: items = NOTIFICATIONS, roles = ROLES.map((_, i) => i), allowed }) {
+  const headingId = useId();
   const [draft, setDraft] = useState(saved);
   const [editing, setEditing] = useState(false);
   const rows = editing ? draft : saved;
@@ -87,11 +88,11 @@ export function EmailNotificationsCard({ saved, onSave, defaults, resetLabel, ro
     <section
       className="bg-[var(--default-background)] rounded"
       style={{ border: editing ? `2px solid ${T.primary}` : `1px solid ${T.cardBorder}`, margin: editing ? 0 : 1 }}
-      aria-labelledby="notif-h"
+      aria-labelledby={headingId}
     >
       <div className="flex items-center justify-between gap-3 py-4 px-6">
-        <h3 id="notif-h" className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2]">Email notifications</h3>
-        {!editing && <EditIconButton label="Edit email notifications" onClick={startEdit} />}
+        <h3 id={headingId} className="text-[16px] font-bold uppercase tracking-[1px] leading-[1.2]">{title}</h3>
+        {!editing && <EditIconButton label={`Edit ${title.toLowerCase()}`} onClick={startEdit} />}
       </div>
 
       <div className="px-6 pb-6 pt-0">
